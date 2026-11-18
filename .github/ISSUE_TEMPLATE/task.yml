@@ -1,0 +1,33 @@
+name: Công việc
+description: Một bước trong checklist của Hướng dẫn triển khai
+title: "[Task] "
+labels: ["task"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Mảng
+      options: [firmware, gateway, coreiot, audio, docs]
+    validations:
+      required: true
+  - type: input
+    id: criteria
+    attributes:
+      label: Tiêu chí chấm điểm
+      placeholder: "VD: T12, T13"
+  - type: textarea
+    id: todo
+    attributes:
+      label: Việc cần làm
+      description: Chép từ mục tương ứng trong Hướng dẫn triển khai
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Xong thế nào là đạt
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true

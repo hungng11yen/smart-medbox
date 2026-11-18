@@ -1,0 +1,39 @@
+name: Báo lỗi
+description: Lỗi phát hiện khi phát triển hoặc kiểm thử
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Mảng
+      options: [firmware, gateway, coreiot, audio, docs]
+    validations:
+      required: true
+  - type: input
+    id: testcase
+    attributes:
+      label: Mã kiểm thử liên quan
+      placeholder: "VD: TC07"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Các bước tái hiện
+      placeholder: |
+        1. Đặt schedule cách 2 phút
+        2. Mở nắp ở T+1
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Kết quả mong đợi
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Kết quả thực tế (kèm ảnh / log)
+    validations:
+      required: true

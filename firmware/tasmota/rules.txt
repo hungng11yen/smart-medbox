@@ -1,0 +1,18 @@
+# Rule1 – trạng thái nắp
+Rule1
+ ON Switch1#Boot DO Var1 %value% ENDON
+ ON Switch1#State DO Backlog Var1 %value%; Publish medbox/medbox01/lid {"lid":%value%} ENDON
+ ON Switch1#State=1 DO Backlog MP3Stop; Power1 0 ENDON
+ ON Mqtt#Connected DO Publish medbox/medbox01/lid {"lid":%var1%} ENDON
+
+Rule1 1
+
+# Rule2 – âm thanh, LED, nút BOOT
+Rule2
+ ON System#Boot DO MP3Volume %mem1% ENDON
+ ON Event#remind DO Backlog MP3Track %value%; Power1 3 ENDON
+ ON Event#say DO MP3Track %value% ENDON
+ ON Event#stop DO Backlog MP3Stop; Power1 0 ENDON
+ ON Button1#State DO Event stop ENDON
+
+Rule2 1

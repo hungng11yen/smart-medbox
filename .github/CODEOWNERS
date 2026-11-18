@@ -1,0 +1,8 @@
+# Thay <username-tvX> bằng tên GitHub thật của từng thành viên.
+# Người sở hữu thư mục sẽ được tự động mời review PR đụng tới thư mục đó.
+
+/firmware/   @username-tv1
+/audio/      @username-tv1
+/gateway/    @username-tv2
+/coreiot/    @username-tv3
+/docs/       @username-tv3

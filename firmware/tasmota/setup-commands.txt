@@ -1,0 +1,8 @@
+# Lệnh cấu hình ban đầu – gõ 1 lần trong Console của Tasmota.
+# Thay <...> bằng giá trị thật. KHÔNG commit mật khẩu thật lên Git.
+
+Backlog DeviceName MedBox-01; Topic medbox01; MqttHost <IP-GATEWAY>; MqttPort 1883; MqttUser medbox; MqttPassword <MAT-KHAU>; TelePeriod 60; Timezone +07:00; NtpServer1 pool.ntp.org; SwitchMode1 1; SwitchTopic 0; BlinkTime 5; BlinkCount 40; Mem1 80
+
+# Ghi chú:
+# - SwitchMode1 1: nắp mở = 1. Nếu đọc ra ngược thì đổi sang SwitchMode1 2.
+# - Mem1 = âm lượng mặc định (Rule2 đọc khi khởi động).

@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "medbox-gateway"
+version = "0.1.0"
+description = "PC Gateway cho Smart MedBox: MQTT local <-> CoreIOT, UI local, OTA"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+  "paho-mqtt>=2.0",
+  "flask>=3.0",
+  "flask-socketio>=5.3",
+  "apscheduler>=3.10",
+  "requests>=2.31",
+  "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5"]
+
+[project.scripts]
+medbox-gateway = "medbox_gateway.main:main"
+
+[tool.setuptools.packages.find]
+include = ["medbox_gateway*"]
+
+[tool.setuptools.package-data]
+medbox_gateway = ["templates/*", "static/*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

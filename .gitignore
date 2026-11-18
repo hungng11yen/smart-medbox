@@ -1,0 +1,36 @@
+# --- Bí mật: KHÔNG commit ---
+config.yaml
+.env
+*.secret
+**/secrets/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+
+# --- Dữ liệu chạy của Gateway ---
+*.db
+*.sqlite3
+gateway/fw/
+*.log
+
+# --- Firmware build ---
+*.bin
+*.bin.gz
+firmware/build/
+
+# --- IDE / OS ---
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
