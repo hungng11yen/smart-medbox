@@ -1,0 +1,804 @@
+{
+  "ruleChain": {
+    "name": "MedBox Rule Chain",
+    "type": "CORE",
+    "firstRuleNodeId": null,
+    "root": false,
+    "debugMode": false,
+    "configuration": null,
+    "additionalInfo": {
+      "description": ""
+    }
+  },
+  "metadata": {
+    "version": 37,
+    "firstNodeIndex": 9,
+    "nodes": [
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "Save Timeseries",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "defaultTTL": 0,
+          "useServerTs": false,
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          }
+        },
+        "additionalInfo": {
+          "layoutX": 999,
+          "layoutY": 271
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "Save Attributes",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "CLIENT_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "layoutX": 1000,
+          "layoutY": 167
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbMsgTypeSwitchNode",
+        "name": "Message Type Switch",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "version": 0
+        },
+        "additionalInfo": {
+          "layoutX": 566,
+          "layoutY": 302
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Log RPC from Device",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return '\\nIncoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);",
+          "tbelScript": "return '\\nIncoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);"
+        },
+        "additionalInfo": {
+          "layoutX": 1000,
+          "layoutY": 381
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbLogNode",
+        "name": "Log Other",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return '\\nIncoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);",
+          "tbelScript": "return '\\nIncoming message:\\n' + JSON.stringify(msg) + '\\nIncoming metadata:\\n' + JSON.stringify(metadata);"
+        },
+        "additionalInfo": {
+          "layoutX": 1000,
+          "layoutY": 494
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "RPC Call Request",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 60
+        },
+        "additionalInfo": {
+          "layoutX": 1000,
+          "layoutY": 583
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbOriginatorTypeFilterNode",
+        "name": "Is Entity Group",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "originatorTypes": [
+            "ENTITY_GROUP"
+          ]
+        },
+        "additionalInfo": {
+          "layoutX": 255,
+          "layoutY": 301
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbMsgTypeFilterNode",
+        "name": "Post attributes or RPC request",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "messageTypes": [
+            "POST_ATTRIBUTES_REQUEST",
+            "RPC_CALL_FROM_SERVER_TO_DEVICE"
+          ]
+        },
+        "additionalInfo": {
+          "layoutX": 319,
+          "layoutY": 109
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbDuplicateMsgToGroupNode",
+        "name": "Duplicate To Group Entities",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "entityGroupId": null,
+          "entityGroupIsMessageOriginator": true
+        },
+        "additionalInfo": {
+          "layoutX": 627,
+          "layoutY": 108
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.profile.TbDeviceProfileNode",
+        "name": "Device Profile Node",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "persistAlarmRulesState": false,
+          "fetchAlarmRulesStateOnStart": false
+        },
+        "additionalInfo": {
+          "description": "Process incoming messages from devices with the alarm rules defined in the device profile. Dispatch all incoming messages with \"Success\" relation type.",
+          "layoutX": 137,
+          "layoutY": 415
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.debug.TbMsgGeneratorNode",
+        "name": "N1 - Tick 60s",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 2,
+        "configuration": {
+          "msgCount": 0,
+          "periodInSeconds": 60,
+          "scriptLang": "TBEL",
+          "jsScript": "var msg = { temp: 42, humidity: 77 };\nvar metadata = { data: 40 };\nvar msgType = \"POST_TELEMETRY_REQUEST\";\n\nreturn { msg: msg, metadata: metadata, msgType: msgType };",
+          "tbelScript": "var msg = {\n    tick: true\n};\n\nvar metadata = {};\n\nvar msgType = \"TICK\";\n\nreturn {\n    msg: msg,\n    metadata: metadata,\n    msgType: msgType\n};\n",
+          "originatorId": "5bfe2260-e680-11f1-9e5a-0bef1c51c7aa",
+          "originatorType": "DEVICE"
+        },
+        "additionalInfo": {
+          "description": "Generate a TICK message every 60 seconds for MedBox-Test to trigger medication schedule evaluation.",
+          "layoutX": 1271,
+          "layoutY": 580
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "N2 – Load MedBox Attributes",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "tellFailureIfAbsent": false,
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [
+            "schedule",
+            "windowMin",
+            "remindEveryMin"
+          ],
+          "serverAttributeNames": [
+            "doseState"
+          ],
+          "latestTsKeyNames": [],
+          "getLatestValueWithTs": false
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1522,
+          "layoutY": 579
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "N3 - scheduleTick",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "// 1. Đọc cấu hình\nvar rawSchedule = metadata.shared_schedule;\n\nif (rawSchedule == null || rawSchedule == \"\") {\n    throw \"Missing shared_schedule\";\n}\n\nvar schedule = JSON.parse(rawSchedule);\n\nif (schedule == null || schedule.length == null ||\n    schedule.length == 0) {\n    throw \"Invalid schedule\";\n}\n\nvar windowMin = parseInt(metadata.shared_windowMin);\nvar repeatMin = parseInt(metadata.shared_remindEveryMin);\n\nif (windowMin <= 0 || repeatMin <= 0) {\n    throw \"Invalid reminder settings\";\n}\n\n// 2. Lấy thời gian VN (UTC+7)\nvar nowMs = new Date().getTime();\nvar localMs = nowMs + 7 * 3600000;\n\nvar day = Math.floor(localMs / 86400000);\nvar minuteOfDay = Math.floor(localMs / 60000) % 1440;\n\n// Chỉ giả lập thời gian khi test\nif (msg.testMode == true) {\n    if (msg.testDay != null) {\n        day = msg.testDay;\n    }\n    if (msg.testMinuteOfDay != null) {\n        minuteOfDay = msg.testMinuteOfDay;\n    }\n}\n\n// 3. Đọc trạng thái liều thuốc\nvar state = null;\n\nif (metadata.ss_doseState != null &&\n    metadata.ss_doseState != \"\") {\n    state = JSON.parse(metadata.ss_doseState);\n}\n\n// 4. Khởi tạo kết quả\nvar result = {\n    action: \"none\",\n    slot: \"\",\n    track: 0,\n    elapsedMin: 0,\n    nextState: null\n};\n\n// 5. Xử lý liều pending quá hạn\nvar pendingOverdue = false;\n\nif (state != null &&\n    state.day == day &&\n    state.status == \"pending\") {\n\n    var oldElapsed = Math.floor(\n        (nowMs - state.start) / 60000\n    );\n\n    // Khi test, tính elapsed từ lịch giả lập\n    if (msg.testMode == true) {\n        for (var j = 0; j < schedule.length; j++) {\n            if (schedule[j].slot == state.slot) {\n                var oldParts = schedule[j].time.split(\":\");\n                var oldMinute =\n                    parseInt(oldParts[0]) * 60 +\n                    parseInt(oldParts[1]);\n\n                oldElapsed = minuteOfDay - oldMinute;\n                break;\n            }\n        }\n    }\n\n    if (oldElapsed >= windowMin) {\n        pendingOverdue = true;\n\n        result.action = \"missed\";\n        result.slot = state.slot;\n        result.track = 0;\n        result.elapsedMin = oldElapsed;\n\n        result.nextState = {\n            day: day,\n            slot: state.slot,\n            status: \"missed\",\n            start: state.start,\n            reminds: state.reminds\n        };\n    }\n}\n\n// 6. Tìm liều gần nhất đã đến giờ\nif (!pendingOverdue) {\n\n    var selectedDose = null;\n    var selectedMinute = -1;\n\n    for (var i = 0; i < schedule.length; i++) {\n        var dose = schedule[i];\n        var parts = dose.time.split(\":\");\n\n        var doseMinute =\n            parseInt(parts[0]) * 60 +\n            parseInt(parts[1]);\n\n        if (doseMinute <= minuteOfDay &&\n            doseMinute > selectedMinute) {\n\n            selectedDose = dose;\n            selectedMinute = doseMinute;\n        }\n    }\n\n// 7. Xử lý liều được chọn\n    if (selectedDose != null) {\n\n        var elapsed = minuteOfDay - selectedMinute;\n\n        var sameDose = state != null &&\n            state.day == day &&\n            state.slot == selectedDose.slot;\n\n        var doseStart =\n            day * 86400000 +\n            selectedMinute * 60000 -\n            7 * 3600000;\n\n        result.slot = selectedDose.slot;\n        result.elapsedMin = elapsed;\n\n        if (sameDose) {\n\n            if (state.status == \"pending\") {\n\n                // Qua han uong thuoc\n                if (elapsed >= windowMin) {\n\n                    result.action = \"missed\";\n\n                    result.nextState = {\n                        day: day,\n                        slot: selectedDose.slot,\n                        status: \"missed\",\n                        start: state.start,\n                        reminds: state.reminds\n                    };\n\n                // Nhắc lại theo chu kỳ\n                } else if (\n                    elapsed >= repeatMin * state.reminds\n                ) {\n\n                    result.action = \"remind\";\n                    result.track = 4;\n\n                    result.nextState = {\n                        day: day,\n                        slot: selectedDose.slot,\n                        status: \"pending\",\n                        start: state.start,\n                        reminds: state.reminds + 1\n                    };\n                }\n            }\n\n            // taken / late / missed -> none\n\n        } else {\n\n            // Chưa có trạng thái cho liều này\n            if (elapsed >= windowMin) {\n\n                // Tick đến muộn, ghi nhận bỏ liều\n                result.action = \"missed\";\n\n                result.nextState = {\n                    day: day,\n                    slot: selectedDose.slot,\n                    status: \"missed\",\n                    start: doseStart,\n                    reminds: 0\n                };\n\n            } else {\n\n                // Nhac lan dau\n                result.action = \"remind\";\n                result.track = selectedDose.track;\n\n                result.nextState = {\n                    day: day,\n                    slot: selectedDose.slot,\n                    status: \"pending\",\n                    start: doseStart,\n                    reminds: 1\n                };\n            }\n        }\n    }\n}\n\n// 8. Trả kết quả cho N4\nreturn {\n    msg: result,\n    metadata: metadata,\n    msgType: msgType\n};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1780,
+          "layoutY": 579
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsSwitchNode",
+        "name": "N4 - Dose Action Switch",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "function nextRelation(metadata, msg) {\n    return ['one','nine'];\n}\nif(msgType === 'POST_TELEMETRY_REQUEST') {\n    return ['two'];\n}\nreturn nextRelation(metadata, msg);",
+          "tbelScript": "var action = msg.action;\n\nif (action == \"remind\") {\n    return [\"remind\"];\n}\n\nif (action == \"missed\") {\n    return [\"missed\"];\n}\n\nreturn [\"none\"];\n"
+        },
+        "additionalInfo": {
+          "description": "Route scheduleTick actions to remind, missed, or none branches.",
+          "layoutX": 2039,
+          "layoutY": 580
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "N7 - toState",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var nextState = msg.nextState;\n\nif (nextState == null) {\n    throw \"N7: Missing nextState\";\n}\n\nvar output = {\n    doseState: nextState\n};\n\nreturn {\n    msg: output,\n    metadata: metadata,\n    msgType: \"POST_ATTRIBUTES_REQUEST\"\n};"
+        },
+        "additionalInfo": {
+          "description": "Convert nextState to server attribute doseState.",
+          "layoutX": 2501,
+          "layoutY": 372
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgAttributesNode",
+        "name": "N8 - Save doseState",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 3,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "scope": "SERVER_SCOPE",
+          "notifyDevice": false,
+          "sendAttributesUpdatedNotification": false,
+          "updateAttributesOnlyOnValueChange": true
+        },
+        "additionalInfo": {
+          "description": "Save medication doseState to server attributes.",
+          "layoutX": 2760,
+          "layoutY": 371
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "N5 - toRpc",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var method = \"\";\nvar track = 0;\n\nif (msg.action == \"remind\") {\n\n    method = \"remind\";\n    track = parseInt(msg.track);\n\n    if (track < 1 || track > 4) {\n        throw \"N5: invalid reminder track\";\n    }\n\n} else if (msg.action == \"taken\" ||\n           msg.action == \"late\") {\n\n    method = \"say\";\n    track = 5;\n\n} else {\n    throw \"N5: unsupported action\";\n}\n\nreturn {\n    msg: {\n        method: method,\n        params: {\n            track: track\n        }\n    },\n    metadata: metadata,\n    msgType: \"RPC_CALL_FROM_SERVER_TO_DEVICE\"\n};\n"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2500,
+          "layoutY": 302
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.rpc.TbSendRPCRequestNode",
+        "name": "N6 - Send Reminder RPC",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "timeoutInSeconds": 60
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2760,
+          "layoutY": 306
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "N9 - toDoseEvent",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var action = msg.action;\n\nif (action != \"missed\" &&\n    action != \"taken\" &&\n    action != \"late\") {\n    throw \"N9: unsupported action\";\n}\n\nvar delayMin = 0;\n\nif (msg.delayMin != null) {\n    delayMin = msg.delayMin;\n} else if (msg.elapsedMin != null) {\n    delayMin = msg.elapsedMin;\n}\n\nvar eventData = {\n    \"slot\": msg.slot,\n    \"result\": msg.action,\n    \"delayMin\": delayMin\n};\n\nreturn {\n    msg: {\n        \"doseEvent\": eventData\n    },\n    metadata: metadata,\n    msgType: \"POST_TELEMETRY_REQUEST\"\n};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2502,
+          "layoutY": 437
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
+        "name": "N10 - Save doseEvent",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "processingSettings": {
+            "type": "ON_EVERY_MESSAGE"
+          },
+          "defaultTTL": 0,
+          "useServerTs": true
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2765,
+          "layoutY": 436
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "N11 - MissedDose Alarm",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "return {\n    slot: msg.slot,\n    result: \"missed\",\n    delayMin: msg.elapsedMin\n};\n",
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "alarmType": "MissedDose",
+          "severity": "CRITICAL",
+          "propagate": false,
+          "relationTypes": [],
+          "propagateToOwner": false,
+          "propagateToOwnerHierarchy": false,
+          "propagateToTenant": false,
+          "dynamicSeverity": true
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2500,
+          "layoutY": 506
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "N12 - Lid Open Filter",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return msg.temperature > 20;",
+          "tbelScript": "if (msg.lid == null) {\n    return false;\n}\n\nreturn msg.lid == 1 ||\n       msg.lid == \"1\" ||\n       msg.lid == true;\n"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1269,
+          "layoutY": 272
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "N13a - Load doseState",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "tellFailureIfAbsent": false,
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [
+            "schedule",
+            "windowMin"
+          ],
+          "serverAttributeNames": [
+            "doseState"
+          ],
+          "latestTsKeyNames": [],
+          "getLatestValueWithTs": false
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1508,
+          "layoutY": 274
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "N13b - evaluateOpen",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var action = \"none\";\nvar delayMin = 0;\nvar nextState = null;\n\nvar rawState = metadata.ss_doseState;\nvar rawSchedule = metadata.shared_schedule;\n\nif (rawState != null && rawSchedule != null) {\n\n    var state = JSON.parse(rawState);\n    var schedule = JSON.parse(rawSchedule);\n\n    var nowMs = new Date().getTime();\n    var localMs = nowMs + 7 * 3600000;\n    var today = Math.floor(localMs / 86400000);\n    var nowMinute = Math.floor(localMs / 60000);\n\n    var windowMin = 30;\n    if (metadata.shared_windowMin != null) {\n        windowMin = parseInt(metadata.shared_windowMin);\n    }\n\n    if (state.day == today) {\n\n        var dose = null;\n\n        for (var i = 0; i < schedule.length; i++) {\n            if (schedule[i].slot == state.slot) {\n                dose = schedule[i];\n                break;\n            }\n        }\n\n        if (dose != null) {\n\n            var parts = dose.time.split(\":\");\n\n            var scheduledMinute =\n                today * 1440 +\n                parseInt(parts[0]) * 60 +\n                parseInt(parts[1]);\n\n            delayMin = nowMinute - scheduledMinute;\n\n            var pendingValid =\n                state.status == \"pending\" &&\n                delayMin >= 0 &&\n                delayMin <= windowMin;\n\n            var missedValid =\n                state.status == \"missed\" &&\n                delayMin >= 0 &&\n                delayMin <= 90;\n\n            if (pendingValid || missedValid) {\n\n                if (delayMin > 10 || missedValid) {\n                    action = \"late\";\n                } else {\n                    action = \"taken\";\n                }\n\n                nextState = {\n                    day: state.day,\n                    slot: state.slot,\n                    status: action,\n                    start: state.start,\n                    reminds: state.reminds\n                };\n            }\n        }\n    }\n}\n\nvar output = {\n    action: action,\n    delayMin: delayMin,\n    nextState: nextState\n};\n\nif (nextState != null) {\n    output.slot = nextState.slot;\n    output.track = 5;\n}\n\nreturn {\n    msg: output,\n    metadata: metadata,\n    msgType: msgType\n};\n"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 1776,
+          "layoutY": 270
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsSwitchNode",
+        "name": "N13c - Open Result Switch",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "function nextRelation(metadata, msg) {\n    return ['one','nine'];\n}\nif(msgType === 'POST_TELEMETRY_REQUEST') {\n    return ['two'];\n}\nreturn nextRelation(metadata, msg);",
+          "tbelScript": "if (msg.action == \"taken\") {\n    return [\"taken\"];\n}\n\nif (msg.action == \"late\") {\n    return [\"late\"];\n}\n\nreturn [\"none\"];\n"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2045,
+          "layoutY": 269
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "N14 - Clear MissedDose",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1795771432236
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "var details = {};\nif (metadata.prevAlarmDetails != null) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    metadata.remove('prevAlarmDetails');\n}\n\nreturn details;",
+          "alarmType": "MissedDose"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2504,
+          "layoutY": 568
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.notification.TbNotificationNode",
+        "name": "N16 - Send MedBox Notification",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "templateId": {
+            "entityType": "NOTIFICATION_TEMPLATE",
+            "id": "8a687d70-ea46-11f1-9e5a-0bef1c51c7aa"
+          },
+          "targets": [
+            "2d39f7a0-ea46-11f1-9e5a-0bef1c51c7aa"
+          ]
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2765,
+          "layoutY": 506
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
+        "name": "N15a - Prepare Telegram Message",
+        "debugSettings": null,
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
+          "tbelScript": "var deviceName = \"MedBox-Test\";\n\nif (metadata.deviceName != null) {\n    deviceName = metadata.deviceName;\n}\n\nvar slot = \"unknown\";\n\nif (msg.slot != null) {\n    slot = msg.slot;\n}\n\nvar slotName = slot;\n\nif (slot == \"morning\") {\n    slotName = \"buoi sang\";\n} else if (slot == \"noon\") {\n    slotName = \"buoi trua\";\n} else if (slot == \"evening\") {\n    slotName = \"buoi toi\";\n}\n\nvar textMessage =\n    \"CANH BAO BO LIEU THUOC!\\n\" +\n    \"Thiet bi: \" + deviceName + \"\\n\" +\n    \"Lieu: \" + slotName + \"\\n\" +\n    \"Trang thai: Chua mo hop trong thoi gian quy dinh.\\n\" +\n    \"Vui long kiem tra nguoi dung.\";\n\nreturn {\n    msg: {\n        chat_id: \"YOUR_CHAT_ID\",\n        text: textMessage\n    },\n    metadata: metadata,\n    msgType: msgType\n};"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2767,
+          "layoutY": 576
+        }
+      }
+    ],
+    "connections": [
+      {
+        "fromIndex": 0,
+        "toIndex": 21,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 0,
+        "type": "Post telemetry"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 1,
+        "type": "Post attributes"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 3,
+        "type": "RPC Request from Device"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 4,
+        "type": "Other"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 5,
+        "type": "RPC Request to Device"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 2,
+        "type": "False"
+      },
+      {
+        "fromIndex": 6,
+        "toIndex": 7,
+        "type": "True"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 2,
+        "type": "False"
+      },
+      {
+        "fromIndex": 7,
+        "toIndex": 8,
+        "type": "True"
+      },
+      {
+        "fromIndex": 8,
+        "toIndex": 2,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 9,
+        "toIndex": 6,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 10,
+        "toIndex": 11,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 11,
+        "toIndex": 12,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 12,
+        "toIndex": 13,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 14,
+        "type": "missed"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 14,
+        "type": "remind"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 16,
+        "type": "remind"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 18,
+        "type": "missed"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 20,
+        "type": "missed"
+      },
+      {
+        "fromIndex": 14,
+        "toIndex": 15,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 16,
+        "toIndex": 17,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 18,
+        "toIndex": 19,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 20,
+        "toIndex": 26,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 20,
+        "toIndex": 27,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 21,
+        "toIndex": 22,
+        "type": "True"
+      },
+      {
+        "fromIndex": 22,
+        "toIndex": 23,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 23,
+        "toIndex": 24,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 14,
+        "type": "late"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 14,
+        "type": "taken"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 16,
+        "type": "late"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 16,
+        "type": "taken"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 18,
+        "type": "late"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 18,
+        "type": "taken"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 25,
+        "type": "late"
+      },
+      {
+        "fromIndex": 24,
+        "toIndex": 25,
+        "type": "taken"
+      }
+    ],
+    "ruleChainConnections": null
+  }
+}
