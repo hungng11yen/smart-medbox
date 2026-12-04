@@ -11,8 +11,8 @@
     }
   },
   "metadata": {
-    "version": 37,
-    "firstNodeIndex": 9,
+    "version": 66,
+    "firstNodeIndex": 8,
     "nodes": [
       {
         "type": "org.thingsboard.rule.engine.telemetry.TbMsgTimeseriesNode",
@@ -126,13 +126,11 @@
         "queueName": null,
         "configurationVersion": 0,
         "configuration": {
-          "originatorTypes": [
-            "ENTITY_GROUP"
-          ]
+          "originatorTypes": []
         },
         "additionalInfo": {
-          "layoutX": 255,
-          "layoutY": 301
+          "layoutX": 281,
+          "layoutY": 299
         }
       },
       {
@@ -154,25 +152,13 @@
         }
       },
       {
-        "type": "org.thingsboard.rule.engine.transform.TbDuplicateMsgToGroupNode",
-        "name": "Duplicate To Group Entities",
-        "debugSettings": null,
-        "singletonMode": false,
-        "queueName": null,
-        "configurationVersion": 1,
-        "configuration": {
-          "entityGroupId": null,
-          "entityGroupIsMessageOriginator": true
-        },
-        "additionalInfo": {
-          "layoutX": 627,
-          "layoutY": 108
-        }
-      },
-      {
         "type": "org.thingsboard.rule.engine.profile.TbDeviceProfileNode",
         "name": "Device Profile Node",
-        "debugSettings": null,
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796370124925
+        },
         "singletonMode": false,
         "queueName": null,
         "configurationVersion": 1,
@@ -182,8 +168,8 @@
         },
         "additionalInfo": {
           "description": "Process incoming messages from devices with the alarm rules defined in the device profile. Dispatch all incoming messages with \"Success\" relation type.",
-          "layoutX": 137,
-          "layoutY": 415
+          "layoutX": 263,
+          "layoutY": 933
         }
       },
       {
@@ -192,7 +178,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -218,7 +204,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -250,7 +236,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -272,7 +258,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -294,7 +280,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -316,7 +302,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -342,7 +328,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -364,7 +350,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -384,7 +370,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -406,7 +392,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -430,30 +416,29 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
         "configurationVersion": 0,
         "configuration": {
-          "scriptLang": "TBEL",
-          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
-          "alarmDetailsBuildTbel": "return {\n    slot: msg.slot,\n    result: \"missed\",\n    delayMin: msg.elapsedMin\n};\n",
-          "useMessageAlarmData": false,
-          "overwriteAlarmDetails": false,
-          "alarmType": "MissedDose",
           "severity": "CRITICAL",
+          "alarmType": "MissedDose",
           "propagate": false,
+          "scriptLang": "TBEL",
           "relationTypes": [],
+          "dynamicSeverity": true,
           "propagateToOwner": false,
-          "propagateToOwnerHierarchy": false,
           "propagateToTenant": false,
-          "dynamicSeverity": true
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "useMessageAlarmData": false,
+          "alarmDetailsBuildTbel": "return {\n    slot: msg.slot,\n    result: \"missed\",\n    delayMin: msg.elapsedMin\n};\n",
+          "overwriteAlarmDetails": false
         },
         "additionalInfo": {
           "description": "",
-          "layoutX": 2500,
-          "layoutY": 506
+          "layoutX": 2501,
+          "layoutY": 505
         }
       },
       {
@@ -462,7 +447,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -484,7 +469,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -515,7 +500,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -537,7 +522,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -559,7 +544,7 @@
         "debugSettings": {
           "failuresEnabled": false,
           "allEnabled": false,
-          "allEnabledUntil": 1795771432236
+          "allEnabledUntil": 1796210246884
         },
         "singletonMode": false,
         "queueName": null,
@@ -579,14 +564,18 @@
       {
         "type": "org.thingsboard.rule.engine.notification.TbNotificationNode",
         "name": "N16 - Send MedBox Notification",
-        "debugSettings": null,
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796375830431
+        },
         "singletonMode": false,
         "queueName": null,
         "configurationVersion": 0,
         "configuration": {
           "templateId": {
             "entityType": "NOTIFICATION_TEMPLATE",
-            "id": "8a687d70-ea46-11f1-9e5a-0bef1c51c7aa"
+            "id": "1a9bbe70-ee43-11f1-90b5-699494b7f88b"
           },
           "targets": [
             "2d39f7a0-ea46-11f1-9e5a-0bef1c51c7aa"
@@ -594,33 +583,200 @@
         },
         "additionalInfo": {
           "description": "",
-          "layoutX": 2765,
-          "layoutY": 506
+          "layoutX": 2769,
+          "layoutY": 589
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.mail.TbSendEmailNode",
+        "name": "N15b – Send Email Alerts",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796377489709
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "useSystemSmtpSettings": false,
+          "smtpProtocol": "smtp",
+          "smtpHost": "smtp.gmail.com",
+          "smtpPort": 587,
+          "timeout": 10000,
+          "enableTls": true,
+          "tlsVersion": "TLSv1.2",
+          "enableProxy": false,
+          "proxyHost": null,
+          "proxyPort": null,
+          "proxyUser": null,
+          "proxyPassword": null,
+          "username": "smartmedbox.iot2026@gmail.com",
+          "password": "----------------"
+        },
+        "additionalInfo": {
+          "description": "Send Smart MedBox alarm emails using Gmail SMTP",
+          "layoutX": 3828,
+          "layoutY": 859
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.mail.TbMsgToEmailNode",
+        "name": "N15a – To Email",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796377489709
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "fromTemplate": "smartmedbox.iot2026@gmail.com",
+          "toTemplate": "${familyEmailsCsv}",
+          "ccTemplate": null,
+          "bccTemplate": null,
+          "subjectTemplate": "[Smart MedBox] ${emailTitle} - ${emailDeviceName}",
+          "mailBodyType": "false",
+          "bodyTemplate": "SMART MEDBOX - THÔNG BÁO CẢNH BÁO\n\nThiết bị: ${emailDeviceName}\nLoại cảnh báo: ${emailAlarmType}\nMức độ: ${emailSeverity}\nTrạng thái: ${emailStatus}\n\n${emailContent}\n\nVui lòng kiểm tra Dashboard CoreIOT để biết thêm chi tiết.\n\nĐây là email tự động từ hệ thống Smart MedBox."
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 3547,
+          "layoutY": 859
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.metadata.TbGetAttributesNode",
+        "name": "N15c – Get Family Emails",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796210246884
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 1,
+        "configuration": {
+          "tellFailureIfAbsent": true,
+          "fetchTo": "METADATA",
+          "clientAttributeNames": [],
+          "sharedAttributeNames": [
+            "familyEmails"
+          ],
+          "serverAttributeNames": [],
+          "latestTsKeyNames": [],
+          "getLatestValueWithTs": false
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 2977,
+          "layoutY": 863
         }
       },
       {
         "type": "org.thingsboard.rule.engine.transform.TbTransformMsgNode",
-        "name": "N15a - Prepare Telegram Message",
-        "debugSettings": null,
+        "name": "N15d – Prepare Email Recipients",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796377489709
+        },
         "singletonMode": false,
         "queueName": null,
         "configurationVersion": 0,
         "configuration": {
           "scriptLang": "TBEL",
           "jsScript": "return {msg: msg, metadata: metadata, msgType: msgType};",
-          "tbelScript": "var deviceName = \"MedBox-Test\";\n\nif (metadata.deviceName != null) {\n    deviceName = metadata.deviceName;\n}\n\nvar slot = \"unknown\";\n\nif (msg.slot != null) {\n    slot = msg.slot;\n}\n\nvar slotName = slot;\n\nif (slot == \"morning\") {\n    slotName = \"buoi sang\";\n} else if (slot == \"noon\") {\n    slotName = \"buoi trua\";\n} else if (slot == \"evening\") {\n    slotName = \"buoi toi\";\n}\n\nvar textMessage =\n    \"CANH BAO BO LIEU THUOC!\\n\" +\n    \"Thiet bi: \" + deviceName + \"\\n\" +\n    \"Lieu: \" + slotName + \"\\n\" +\n    \"Trang thai: Chua mo hop trong thoi gian quy dinh.\\n\" +\n    \"Vui long kiem tra nguoi dung.\";\n\nreturn {\n    msg: {\n        chat_id: \"YOUR_CHAT_ID\",\n        text: textMessage\n    },\n    metadata: metadata,\n    msgType: msgType\n};"
+          "tbelScript": "var raw = metadata.shared_familyEmails;\n\nif (raw == null || raw == \"\") {\n    throw \"Missing shared_familyEmails\";\n}\n\nvar emails = JSON.parse(raw);\n\nif (!isList(emails) || emails.size() == 0) {\n    throw \"Invalid familyEmails\";\n}\n\nmetadata.familyEmailsCsv = emails.join(\",\");\n\n// 1. Thông tin chung của cảnh báo\nmetadata.emailDeviceName = msg.originatorName != null\n    ? msg.originatorName\n    : \"Thiết bị không xác định\";\n\nmetadata.emailAlarmType = msg.type != null\n    ? msg.type\n    : \"Unknown\";\n\nmetadata.emailSeverity = msg.severity != null\n    ? msg.severity\n    : \"UNKNOWN\";\n\nmetadata.emailStatus = msg.status != null\n    ? msg.status\n    : \"UNKNOWN\";\n\nmetadata.emailTimestamp = msg.createdTime != null\n    ? \"\" + msg.createdTime\n    : \"\";\n\n// 2. Thông tin liều thuốc\nvar slot = msg.details != null ? msg.details.slot : null;\n\nif (slot == \"morning\") {\n    metadata.emailSlot = \"Sáng\";\n} else if (slot == \"noon\") {\n    metadata.emailSlot = \"Trưa\";\n} else if (slot == \"evening\") {\n    metadata.emailSlot = \"Tối\";\n} else {\n    metadata.emailSlot = \"Không áp dụng\";\n}\n\nmetadata.emailDelayMin = (\n    msg.details != null && msg.details.delayMin != null\n) ? \"\" + msg.details.delayMin : \"Không có\";\n\n// 3. Nội dung mặc định\nmetadata.emailTitle = \"Cảnh báo từ hộp thuốc\";\n\nmetadata.emailContent =\n    \"Hệ thống Smart MedBox đã ghi nhận một cảnh báo.\\n\" +\n    \"Vui lòng đăng nhập CoreIOT để kiểm tra.\";\n\n// 4. Nội dung riêng theo loại cảnh báo\nif (msg.type == \"MissedDose\") {\n\n    metadata.emailTitle = \"Bỏ lỡ liều thuốc\";\n\n    metadata.emailContent =\n        \"THÔNG TIN LIỀU THUỐC\\n\" +\n        \"Buổi uống thuốc: \" + metadata.emailSlot + \"\\n\" +\n        \"Số phút quá hạn: \" + metadata.emailDelayMin + \"\\n\\n\" +\n        \"Người dùng chưa xác nhận uống thuốc trong \" +\n        \"khoảng thời gian quy định.\\n\\n\" +\n        \"Vui lòng kiểm tra tình trạng uống thuốc.\";\n\n} else if (msg.type == \"HighTemp\") {\n\n    metadata.emailTitle = \"Nhiệt độ cao\";\n\n    metadata.emailContent =\n        \"CẢNH BÁO NHIỆT ĐỘ\\n\\n\" +\n        \"Nhiệt độ trong hộp thuốc đã vượt ngưỡng \" +\n        \"cho phép.\\n\\n\" +\n        \"Vui lòng kiểm tra môi trường bảo quản thuốc \" +\n        \"và vị trí đặt hộp thuốc.\";\n\n} else if (msg.type == \"HighHumidity\") {\n\n    metadata.emailTitle = \"Độ ẩm cao\";\n\n    metadata.emailContent =\n        \"CẢNH BÁO ĐỘ ẨM\\n\\n\" +\n        \"Độ ẩm trong hộp thuốc đã vượt ngưỡng \" +\n        \"cho phép.\\n\\n\" +\n        \"Vui lòng kiểm tra môi trường bảo quản thuốc \" +\n        \"và bảo đảm hộp thuốc được đóng kín.\";\n\n} else if (msg.type == \"DeviceOffline\") {\n\n    metadata.emailTitle = \"Thiết bị mất hoạt động\";\n\n    metadata.emailContent =\n        \"CẢNH BÁO MẤT HOẠT ĐỘNG\\n\\n\" +\n        \"Hệ thống không ghi nhận hoạt động của \" +\n        \"thiết bị trong khoảng 5 phút.\\n\\n\" +\n        \"Vui lòng kiểm tra nguồn điện, kết nối mạng \" +\n        \"và trạng thái của hộp thuốc.\";\n}\n\n// 5. Trả dữ liệu cho N15a\nreturn {\n    msg: msg,\n    metadata: metadata,\n    msgType: msgType\n};\n"
         },
         "additionalInfo": {
           "description": "",
-          "layoutX": 2767,
-          "layoutY": 576
+          "layoutX": 3254,
+          "layoutY": 863
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.filter.TbJsFilterNode",
+        "name": "N17 – Filter Alarm Created",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796375830431
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "jsScript": "return msg.temperature > 20;",
+          "tbelScript": "return msgType == \"ALARM_CREATED\"\n    && msg != null\n    && msg.type != null\n    && msg.originator != null\n    && msg.cleared == false;\n"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 855,
+          "layoutY": 933
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbCreateAlarmNode",
+        "name": "N18 – Create DeviceOffline",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796374887203
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "var details = {};\nif (metadata.prevAlarmDetails != null) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    metadata.remove('prevAlarmDetails');\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "useMessageAlarmData": false,
+          "overwriteAlarmDetails": false,
+          "alarmType": "DeviceOffline",
+          "severity": "MAJOR",
+          "propagate": false,
+          "relationTypes": [],
+          "propagateToOwner": false,
+          "propagateToTenant": false,
+          "dynamicSeverity": false
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 875,
+          "layoutY": 727
+        }
+      },
+      {
+        "type": "org.thingsboard.rule.engine.action.TbClearAlarmNode",
+        "name": "N19 – Clear DeviceOffline",
+        "debugSettings": {
+          "failuresEnabled": false,
+          "allEnabled": false,
+          "allEnabledUntil": 1796373943550
+        },
+        "singletonMode": false,
+        "queueName": null,
+        "configurationVersion": 0,
+        "configuration": {
+          "scriptLang": "TBEL",
+          "alarmDetailsBuildJs": "var details = {};\nif (metadata.prevAlarmDetails) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    delete metadata.prevAlarmDetails;\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmDetailsBuildTbel": "var details = {};\nif (metadata.prevAlarmDetails != null) {\n    details = JSON.parse(metadata.prevAlarmDetails);\n    //remove prevAlarmDetails from metadata\n    metadata.remove('prevAlarmDetails');\n    //now metadata is the same as it comes IN this rule node\n}\n\n\nreturn details;",
+          "alarmType": "DeviceOffline"
+        },
+        "additionalInfo": {
+          "description": "",
+          "layoutX": 758,
+          "layoutY": 863
         }
       }
     ],
     "connections": [
       {
         "fromIndex": 0,
-        "toIndex": 21,
+        "toIndex": 20,
         "type": "Success"
       },
       {
@@ -649,6 +805,16 @@
         "type": "RPC Request to Device"
       },
       {
+        "fromIndex": 2,
+        "toIndex": 31,
+        "type": "Inactivity Event"
+      },
+      {
+        "fromIndex": 2,
+        "toIndex": 32,
+        "type": "Activity Event"
+      },
+      {
         "fromIndex": 6,
         "toIndex": 2,
         "type": "False"
@@ -665,17 +831,22 @@
       },
       {
         "fromIndex": 7,
-        "toIndex": 8,
+        "toIndex": 2,
         "type": "True"
       },
       {
         "fromIndex": 8,
-        "toIndex": 2,
+        "toIndex": 6,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 8,
+        "toIndex": 30,
         "type": "Success"
       },
       {
         "fromIndex": 9,
-        "toIndex": 6,
+        "toIndex": 10,
         "type": "Success"
       },
       {
@@ -691,62 +862,62 @@
       {
         "fromIndex": 12,
         "toIndex": 13,
-        "type": "Success"
-      },
-      {
-        "fromIndex": 13,
-        "toIndex": 14,
         "type": "missed"
       },
       {
-        "fromIndex": 13,
-        "toIndex": 14,
+        "fromIndex": 12,
+        "toIndex": 13,
         "type": "remind"
       },
       {
-        "fromIndex": 13,
-        "toIndex": 16,
-        "type": "remind"
-      },
-      {
-        "fromIndex": 13,
-        "toIndex": 18,
-        "type": "missed"
-      },
-      {
-        "fromIndex": 13,
-        "toIndex": 20,
-        "type": "missed"
-      },
-      {
-        "fromIndex": 14,
+        "fromIndex": 12,
         "toIndex": 15,
-        "type": "Success"
+        "type": "remind"
       },
       {
-        "fromIndex": 16,
+        "fromIndex": 12,
         "toIndex": 17,
-        "type": "Success"
+        "type": "missed"
       },
       {
-        "fromIndex": 18,
+        "fromIndex": 12,
         "toIndex": 19,
+        "type": "missed"
+      },
+      {
+        "fromIndex": 13,
+        "toIndex": 14,
         "type": "Success"
       },
       {
-        "fromIndex": 20,
-        "toIndex": 26,
+        "fromIndex": 15,
+        "toIndex": 16,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 17,
+        "toIndex": 18,
+        "type": "Success"
+      },
+      {
+        "fromIndex": 19,
+        "toIndex": 25,
+        "type": "Created"
+      },
+      {
+        "fromIndex": 19,
+        "toIndex": 28,
         "type": "Created"
       },
       {
         "fromIndex": 20,
-        "toIndex": 27,
-        "type": "Created"
+        "toIndex": 21,
+        "type": "True"
       },
       {
         "fromIndex": 21,
         "toIndex": 22,
-        "type": "True"
+        "type": "Success"
       },
       {
         "fromIndex": 22,
@@ -755,48 +926,78 @@
       },
       {
         "fromIndex": 23,
+        "toIndex": 13,
+        "type": "late"
+      },
+      {
+        "fromIndex": 23,
+        "toIndex": 13,
+        "type": "taken"
+      },
+      {
+        "fromIndex": 23,
+        "toIndex": 15,
+        "type": "late"
+      },
+      {
+        "fromIndex": 23,
+        "toIndex": 15,
+        "type": "taken"
+      },
+      {
+        "fromIndex": 23,
+        "toIndex": 17,
+        "type": "late"
+      },
+      {
+        "fromIndex": 23,
+        "toIndex": 17,
+        "type": "taken"
+      },
+      {
+        "fromIndex": 23,
         "toIndex": 24,
+        "type": "late"
+      },
+      {
+        "fromIndex": 23,
+        "toIndex": 24,
+        "type": "taken"
+      },
+      {
+        "fromIndex": 27,
+        "toIndex": 26,
         "type": "Success"
       },
       {
-        "fromIndex": 24,
-        "toIndex": 14,
-        "type": "late"
+        "fromIndex": 28,
+        "toIndex": 29,
+        "type": "Success"
       },
       {
-        "fromIndex": 24,
-        "toIndex": 14,
-        "type": "taken"
+        "fromIndex": 29,
+        "toIndex": 27,
+        "type": "Success"
       },
       {
-        "fromIndex": 24,
-        "toIndex": 16,
-        "type": "late"
-      },
-      {
-        "fromIndex": 24,
-        "toIndex": 16,
-        "type": "taken"
-      },
-      {
-        "fromIndex": 24,
-        "toIndex": 18,
-        "type": "late"
-      },
-      {
-        "fromIndex": 24,
-        "toIndex": 18,
-        "type": "taken"
-      },
-      {
-        "fromIndex": 24,
+        "fromIndex": 30,
         "toIndex": 25,
-        "type": "late"
+        "type": "True"
       },
       {
-        "fromIndex": 24,
+        "fromIndex": 30,
+        "toIndex": 28,
+        "type": "True"
+      },
+      {
+        "fromIndex": 31,
         "toIndex": 25,
-        "type": "taken"
+        "type": "Created"
+      },
+      {
+        "fromIndex": 31,
+        "toIndex": 28,
+        "type": "Created"
       }
     ],
     "ruleChainConnections": null
