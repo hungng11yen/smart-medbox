@@ -4,18 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "medbox-gateway"
-version = "0.1.0"
+version = "0.2.0"
 description = "PC Gateway cho Smart MedBox: MQTT local <-> CoreIOT, UI local, OTA"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 dependencies = [
-  "paho-mqtt>=2.0",
+  "paho-mqtt>=2.0,<3",
   "flask>=3.0",
-  "flask-socketio>=5.3",
-  "apscheduler>=3.10",
+  "apscheduler>=3.10,<4",
   "requests>=2.31",
   "pyyaml>=6.0",
+  "tzdata",        # dữ liệu múi giờ cho Windows
 ]
 
 [project.optional-dependencies]
@@ -31,7 +31,7 @@ include = ["medbox_gateway*"]
 medbox_gateway = ["templates/*", "static/*"]
 
 [tool.ruff]
-line-length = 100
+line-length = 120
 target-version = "py311"
 
 [tool.ruff.lint]

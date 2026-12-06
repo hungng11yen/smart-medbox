@@ -1,17 +1,120 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hộp thuốc của ông bà</title>
-  <!-- TODO(TV2): giao diện theo mục 5.5 bản đặc tả
-       - Ô "Liều tiếp theo" (giờ + đếm ngược)
-       - 3 ô sáng / trưa / tối: xanh = đã uống, vàng = muộn, đỏ = bỏ lỡ, xám = chưa đến
-       - Nhiệt độ / độ ẩm, trạng thái hộp và kết nối CoreIOT
-       - 3 nút: Tắt nhắc, Thử loa, Âm lượng +/-
-       - Chữ >= 24 px, tương phản cao, nhận dữ liệu qua Socket.IO -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hộp thuốc của ông bà</title>
+<style>
+  :root { --ink:#1F2A33; --muted:#4A5560; --bg:#F3F5F6; --card:#FFFFFF; --teal:#2F8F83;
+          --ok:#1E7B4B; --okbg:#E3F4EA; --late:#8A5A00; --latebg:#FDF0D5; --bad:#B42318; --badbg:#FDE7E5;
+          --wait:#1D4ED8; --waitbg:#E4ECFD; --off:#5B6770; --offbg:#ECEFF1; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 18px; }
+  header { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+  h1 { margin:0; font-size: 34px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { padding:8px 14px; border-radius:999px; font-size:18px; font-weight:600; background:var(--offbg); color:var(--off); }
+  .chip.ok { background:var(--okbg); color:var(--ok); } .chip.bad { background:var(--badbg); color:var(--bad); }
+  .card { background:var(--card); border-radius:20px; padding:22px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .next { display:flex; flex-wrap:wrap; align-items:baseline; gap:18px; }
+  .next .label { font-size:24px; color:var(--muted); }
+  .next .time { font-size:64px; font-weight:800; }
+  .next .count { font-size:26px; color:var(--teal); font-weight:700; }
+  .slots { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:14px; }
+  .slot { border-radius:18px; padding:18px; text-align:center; background:var(--offbg); color:var(--off); }
+  .slot .name { font-size:30px; font-weight:800; } .slot .t { font-size:22px; } .slot .st { font-size:24px; font-weight:700; margin-top:8px; }
+  .slot.taken { background:var(--okbg); color:var(--ok); } .slot.late { background:var(--latebg); color:var(--late); }
+  .slot.missed { background:var(--badbg); color:var(--bad); } .slot.pending { background:var(--waitbg); color:var(--wait); outline: 4px solid var(--wait); }
+  .env { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:14px; }
+  .env .v { font-size:44px; font-weight:800; } .env .k { font-size:20px; color:var(--muted); }
+  .env .warn { color:var(--bad); }
+  .actions { display:flex; flex-wrap:wrap; gap:14px; }
+  button { font: inherit; font-size:24px; font-weight:700; border:0; border-radius:16px; padding:18px 26px; min-height:64px; cursor:pointer; }
+  .primary { background:var(--teal); color:#fff; } .secondary { background:#E3E8EB; color:var(--ink); }
+  #msg { font-size:20px; color:var(--muted); min-height:28px; }
+  @media (max-width: 700px) { .slots, .env { grid-template-columns: 1fr; } .next .time { font-size:48px; } }
+</style>
 </head>
 <body>
-  <h1>Hộp thuốc của ông bà</h1>
+<main>
+  <header>
+    <h1>Hộp thuốc của ông bà</h1>
+    <div class="chips"><span id="chipBox" class="chip">Hộp: …</span><span id="chipLid" class="chip">Nắp: …</span><span id="chipCloud" class="chip">Internet: …</span></div>
+  </header>
+
+  <section class="card next" aria-live="polite">
+    <span class="label">Liều tiếp theo</span>
+    <span class="time" id="nextTime">--:--</span>
+    <span class="count" id="nextCount"></span>
+  </section>
+
+  <section class="slots" id="slots" aria-label="Các liều hôm nay"></section>
+
+  <section class="card env">
+    <div><div class="k">Nhiệt độ trong hộp</div><div class="v" id="temp">--</div></div>
+    <div><div class="k">Độ ẩm</div><div class="v" id="hum">--</div></div>
+    <div><div class="k">Cập nhật</div><div class="v" id="seen" style="font-size:30px">--</div></div>
+  </section>
+
+  <section class="card">
+    <div class="actions">
+      <button class="primary" id="btnStop">Tắt nhắc</button>
+      <button class="secondary" id="btnTest">Thử loa</button>
+      <button class="secondary" id="btnVolDown" aria-label="Giảm âm lượng">Âm lượng −</button>
+      <button class="secondary" id="btnVolUp" aria-label="Tăng âm lượng">Âm lượng +</button>
+    </div>
+    <p id="msg"></p>
+  </section>
+</main>
+<script>
+const ST = { taken: "Đã uống", late: "Uống muộn", missed: "Chưa uống", pending: "Đến giờ uống", upcoming: "Chưa đến giờ" };
+let volume = Number(localStorage.getItem("vol") || 80);
+const $ = (id) => document.getElementById(id);
+
+function chip(el, text, ok) { el.textContent = text; el.className = "chip " + (ok === null ? "" : ok ? "ok" : "bad"); }
+
+function render(s) {
+  chip($("chipBox"), s.online ? "Hộp: đang hoạt động" : "Hộp: mất kết nối", s.online);
+  chip($("chipLid"), s.lid === 1 ? "Nắp: đang mở" : s.lid === 0 ? "Nắp: đóng" : "Nắp: --", null);
+  chip($("chipCloud"), s.cloud ? "Internet: có" : "Internet: mất", s.cloud);
+  if (s.nextDose) {
+    $("nextTime").textContent = s.nextDose.label + " " + s.nextDose.time;
+    const m = s.nextDose.inMin; $("nextCount").textContent = m >= 60 ? `còn ${Math.floor(m/60)} giờ ${m%60} phút` : `còn ${m} phút`;
+  }
+  const slots = $("slots"); slots.replaceChildren();
+  for (const d of s.today || []) {
+    const div = document.createElement("div"); div.className = "slot " + d.status;
+    div.innerHTML = `<div class="name"></div><div class="t"></div><div class="st"></div>`;
+    div.querySelector(".name").textContent = d.label;
+    div.querySelector(".t").textContent = d.time;
+    div.querySelector(".st").textContent = ST[d.status] + (d.delayMin ? ` (${d.delayMin}')` : "");
+    slots.appendChild(div);
+  }
+  const t = $("temp"); t.textContent = s.temperature == null ? "--" : s.temperature.toFixed(1) + " °C";
+  t.className = "v" + (s.tempMax && s.temperature > s.tempMax ? " warn" : "");
+  const h = $("hum"); h.textContent = s.humidity == null ? "--" : Math.round(s.humidity) + " %";
+  h.className = "v" + (s.humMax && s.humidity > s.humMax ? " warn" : "");
+  $("seen").textContent = s.lastSeen ? new Date(s.lastSeen * 1000).toLocaleTimeString("vi-VN") : "--";
+}
+
+async function refresh() { try { render(await (await fetch("/api/status")).json()); } catch (e) { chip($("chipBox"), "Gateway: mất kết nối", false); } }
+
+async function cmd(action, body, okText) {
+  try {
+    const r = await fetch("/api/cmd/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+    const j = await r.json(); $("msg").textContent = j.success ? okText : "Không thực hiện được: " + (j.error || r.status);
+  } catch (e) { $("msg").textContent = "Không gửi được lệnh"; }
+}
+$("btnStop").onclick = () => cmd("stop", {}, "Đã tắt tiếng nhắc");
+$("btnTest").onclick = () => cmd("test", {}, "Đang phát thử");
+function setVol(v) { volume = Math.max(0, Math.min(100, v)); localStorage.setItem("vol", volume); cmd("volume", { value: volume }, "Âm lượng " + volume); }
+$("btnVolDown").onclick = () => setVol(volume - 10);
+$("btnVolUp").onclick = () => setVol(volume + 10);
+
+refresh(); setInterval(refresh, 30000);
+const es = new EventSource("/api/stream");
+es.addEventListener("status", (e) => render(JSON.parse(e.data)));
+</script>
 </body>
 </html>
