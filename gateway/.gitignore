@@ -1,0 +1,10 @@
+# Bi mat va du lieu rieng tung may: khong bao gio dua len Git
+config.yaml
+passwd
+medbox-mosquitto/
+*.db
+*.db-wal
+*.db-shm
+*.log
+fw/
+.venv/

@@ -2,10 +2,10 @@
 # config.yaml đã nằm trong .gitignore – KHÔNG commit file đó.
 
 local_mqtt:
-  host: 127.0.0.1
+  host: 127.0.0.1        # Mosquitto chạy cùng máy với Gateway
   port: 1883
   user: gateway
-  password: "<MAT-KHAU-MQTT>"
+  password: "<MAT-KHAU-MQTT-CUA-USER-gateway>"
 
 coreiot:
   host: app.coreiot.io
@@ -13,14 +13,20 @@ coreiot:
   token: "<ACCESS-TOKEN-CUA-HomeGateway-01>"
 
 http:
-  ui_port: 5000          # Giao diện local cho tablet
+  ui_host: 0.0.0.0       # 0.0.0.0 = cho điện thoại/tablet cùng Wi-Fi truy cập
+  ui_port: 5000          # Giao diện local
   fw_port: 8000          # Phục vụ file OTA cho hộp
-  public_ip: 192.168.1.10
+  public_ip: 192.168.1.10  # IP LAN của máy chạy Gateway (hộp dùng IP này để tải file)
 
 storage:
   db_path: gateway.db
   telemetry_days: 30
   events_days: 365
+  timezone: Asia/Ho_Chi_Minh
+
+paths:                   # đường dẫn tính từ thư mục chứa file config này
+  fw_dir: fw
+  schedule_template: ../firmware/berry/schedule.be.tpl
 
 devices:
   - name: MedBox-01      # Tên trên CoreIOT
