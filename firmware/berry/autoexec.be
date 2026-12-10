@@ -1,2 +1,2 @@
-# Chạy tự động mỗi lần Tasmota khởi động
+load("dht20.be")
 load("schedule.be")

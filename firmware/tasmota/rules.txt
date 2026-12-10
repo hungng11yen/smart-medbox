@@ -1,18 +1,11 @@
-# Rule1 – trạng thái nắp
-Rule1
- ON Switch1#Boot DO Var1 %value% ENDON
- ON Switch1#State DO Backlog Var1 %value%; Publish medbox/medbox01/lid {"lid":%value%} ENDON
- ON Switch1#State=1 DO Backlog MP3Stop; Power1 0 ENDON
- ON Mqtt#Connected DO Publish medbox/medbox01/lid {"lid":%var1%} ENDON
+# Rule 1
+Rule1 ON tele-DHT20#Temperature>30 DO Publish medbox/%topic%/alert {"alert":"temp_high","temp":%value%} ENDON ON tele-DHT20#Humidity>75 DO Publish medbox/%topic%/alert {"alert":"hum_high","hum":%value%} ENDON
+Rule1 5
 
-Rule1 1
-
-# Rule2 – âm thanh, LED, nút BOOT
-Rule2
- ON System#Boot DO MP3Volume %mem1% ENDON
- ON Event#remind DO Backlog MP3Track %value%; Power1 3 ENDON
- ON Event#say DO MP3Track %value% ENDON
- ON Event#stop DO Backlog MP3Stop; Power1 0 ENDON
- ON Button1#State DO Event stop ENDON
-
+# Rule 2
+Rule2 ON Switch1#State=1 DO Backlog Publish medbox/%topic%/lid {"lid":1}; MedDismiss ENDON ON Switch1#State=0 DO Publish medbox/%topic%/lid {"lid":0} ENDON
 Rule2 1
+
+# Rule 3
+Rule3 ON System#Boot DO Backlog MP3Volume 70; TelePeriod 10 ENDON
+Rule3 1

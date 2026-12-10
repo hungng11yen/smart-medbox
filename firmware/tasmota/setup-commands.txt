@@ -1,8 +1,41 @@
-# Lệnh cấu hình ban đầu – gõ 1 lần trong Console của Tasmota.
-# Thay <...> bằng giá trị thật. KHÔNG commit mật khẩu thật lên Git.
+# ==============================================================================
+# SMART MEDBOX - TASMOTA SETUP COMMANDS (YoloUNO / ESP32-S3)
+# Luu y: Copy va dan TUNG DONG LENH (khong bat dau bang #) vao Tasmota Console.
+# Tuyet doi khong boc Rule1/Rule2/Rule3 vao mot lenh Backlog ben ngoai vi dau ";"
+# ben trong se lam ngat lenh.
+# ==============================================================================
 
-Backlog DeviceName MedBox-01; Topic medbox01; MqttHost <IP-GATEWAY>; MqttPort 1883; MqttUser medbox; MqttPassword <MAT-KHAU>; TelePeriod 60; Timezone +07:00; NtpServer1 pool.ntp.org; SwitchMode1 1; SwitchTopic 0; BlinkTime 5; BlinkCount 40; Mem1 80
+# --- 1. DINH DANH THIET BI & KET NOI MQTT LOCAL (MOSQUITTO) ---
+DeviceName SmartMedBox
+FriendlyName1 MedBoxLED
+Topic medbox01
+FullTopic %prefix%/%topic%/
+MqttHost 192.168.1.110
+MqttPort 1883
+MqttUser medbox
+MqttPassword <MAT_KHAU_USER_MEDBOX>
 
-# Ghi chú:
-# - SwitchMode1 1: nắp mở = 1. Nếu đọc ra ngược thì đổi sang SwitchMode1 2.
-# - Mem1 = âm lượng mặc định (Rule2 đọc khi khởi động).
+# --- 2. MUI GIO, CHU KY CAM BIEN, CONG TAC NAP & AM LUONG MAC DINH ---
+Timezone +7:00
+TelePeriod 10
+PowerOnState 0
+SwitchMode1 1
+Mem1 80
+
+# --- 3. RULE 1: TRANG THAI NAP (KW12) & CANH BAO NHIET DO / DO AM (DHT20) ---
+# Che do Rule1 5 (ON + Once) chong spam canh bao moi 10s, co tre (hysteresis) tat LED
+Rule1 ON Switch1#State=1 DO Publish medbox/%topic%/lid {"lid":1} ENDON ON Switch1#State=0 DO Publish medbox/%topic%/lid {"lid":0} ENDON ON DHT20#Temperature>35 DO Backlog Power1 3; MP3Track 6; Publish medbox/%topic%/event {"type":"alert","alert":"HIGH_TEMP","temp":%value%} ENDON ON DHT20#Temperature<34 DO Power1 0 ENDON ON DHT20#Humidity>80 DO Backlog Power1 3; MP3Track 6; Publish medbox/%topic%/event {"type":"alert","alert":"HIGH_HUM","hum":%value%} ENDON ON DHT20#Humidity<75 DO Power1 0 ENDON
+Rule1 5
+
+# --- 4. RULE 2: BAY XAC NHAN UONG THUOC (MAC DINH OFF, CHI BAT KHI CO NHAC) ---
+# Khi mo nap luc dang nhac: tat LED, phat track 5, gui event "taken" va tu tat Rule2
+Rule2 ON Switch1#State=1 DO Backlog Power1 0; MP3Track 5; Publish medbox/%topic%/event {"type":"taken"}; Rule2 0 ENDON
+Rule2 0
+
+# --- 5. RULE 3: CAU NOI SU KIEN BERRY (schedule.be) & KHOI TAO KHI BOOT ---
+Rule3 ON Event#remind DO Backlog MP3Track %value%; Power1 3; Rule2 1 ENDON ON Event#say DO MP3Track %value% ENDON ON Event#stop DO Backlog Power1 0; Rule2 0 ENDON ON System#Boot DO IF (Mem1>0) MP3Volume %Mem1% ELSE MP3Volume 80 ENDIF ENDON
+Rule3 1
+
+# --- 6. KIEM TRA LAI CAU HINH & KHOI DONG LAI ---
+Backlog Rule1; Rule2; Rule3; Status 6
+Restart 1
