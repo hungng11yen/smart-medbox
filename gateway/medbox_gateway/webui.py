@@ -89,6 +89,21 @@ def create_app(state, router, store, broadcaster: Broadcaster, cloud_connected) 
         result = router.route_rpc(dev.name, 0, method, params)
         return jsonify(result), (200 if result.get("success") else 409)
 
+    @app.post("/api/schedule")
+    def update_schedule():
+        dev = pick_device()
+        if dev is None:
+            return jsonify({"success": False, "error": "unknown device"}), 404
+        body = request.get_json(silent=True) or {}
+        items = body.get("schedule")
+        if not isinstance(items, list) or len(items) != 3:
+            return jsonify({"success": False, "error": "cần đủ 3 khung giờ"}), 400
+        with state.lock:
+            dev.shared["schedule"] = items
+        ok = router.ota.push_schedule(dev)
+        broadcaster.broadcast("status", dev.snapshot(cloud_connected()))
+        return jsonify({"success": ok}), (200 if ok else 500)
+
     @app.get("/api/stream")
     def stream():
         q = broadcaster.subscribe()

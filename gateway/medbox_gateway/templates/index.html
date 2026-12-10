@@ -34,13 +34,31 @@
   .primary { background:var(--teal); color:#fff; } .secondary { background:#E3E8EB; color:var(--ink); }
   #msg { font-size:20px; color:var(--muted); min-height:28px; }
   @media (max-width: 700px) { .slots, .env { grid-template-columns: 1fr; } .next .time { font-size:48px; } }
+  .vol-box { margin-top: 16px; padding: 14px 18px; border-radius: 16px; background: var(--bg); display: grid; gap: 10px; }
+  .vol-head { display: flex; justify-content: space-between; align-items: center; font-size: 22px; font-weight: 700; }
+  .vol-head span:last-child { color: var(--teal); font-size: 26px; font-weight: 800; }
+  .vol-row { display: flex; align-items: center; gap: 14px; }
+  .vol-btn { min-width: 64px; min-height: 56px; padding: 10px 18px; font-size: 28px; line-height: 1; }
+  input[type="range"].vol-slider {
+    -webkit-appearance: none; appearance: none; flex: 1; height: 14px; border-radius: 999px;
+    background: linear-gradient(to right, var(--teal) var(--p, 80%), #D0D7DE var(--p, 80%));
+    outline: none; cursor: pointer;
+  }
+  input[type="range"].vol-slider::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 34px; height: 34px; border-radius: 50%;
+    background: var(--teal); border: 4px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  }
+  input[type="range"].vol-slider::-moz-range-thumb {
+    width: 34px; height: 34px; border-radius: 50%; background: var(--teal);
+    border: 4px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25);
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>Hộp thuốc của ông bà</h1>
-    <div class="chips"><span id="chipBox" class="chip">Hộp: …</span><span id="chipLid" class="chip">Nắp: …</span><span id="chipCloud" class="chip">Internet: …</span></div>
+    <div class="chips"><span id="chipBox" class="chip">Hộp: …</span><span id="chipLid" class="chip">NẮP: …</span><span id="chipCloud" class="chip">Internet: …</span></div>
   </header>
 
   <section class="card next" aria-live="polite">
@@ -61,26 +79,47 @@
     <div class="actions">
       <button class="primary" id="btnStop">Tắt nhắc</button>
       <button class="secondary" id="btnTest">Thử loa</button>
-      <button class="secondary" id="btnVolDown" aria-label="Giảm âm lượng">Âm lượng −</button>
-      <button class="secondary" id="btnVolUp" aria-label="Tăng âm lượng">Âm lượng +</button>
+    </div>
+    <div class="vol-box">
+      <div class="vol-head">
+        <span>Âm lượng loa</span>
+        <span id="volVal">80%</span>
+      </div>
+      <div class="vol-row">
+        <button class="secondary vol-btn" id="btnVolDown" aria-label="Giảm âm lượng">−</button>
+        <input type="range" class="vol-slider" id="volSlider" min="0" max="100" step="1" value="80" aria-label="Thanh chỉnh âm lượng">
+        <button class="secondary vol-btn" id="btnVolUp" aria-label="Tăng âm lượng">+</button>
+      </div>
     </div>
     <p id="msg"></p>
+  </section>
+
+  <section class="card">
+    <div style="font-size:22px; font-weight:700; margin-bottom:12px;">Cài đặt giờ uống thuốc</div>
+    <div class="slots" style="margin-bottom:14px;">
+      <label class="slot">Sáng <input type="time" id="tMorning" value="07:00" style="font:inherit; margin-top:6px;"></label>
+      <label class="slot">Trưa <input type="time" id="tNoon" value="12:00" style="font:inherit; margin-top:6px;"></label>
+      <label class="slot">Tối <input type="time" id="tEvening" value="19:00" style="font:inherit; margin-top:6px;"></label>
+    </div>
+    <button class="primary" id="btnSaveSched">Lưu và Nạp lịch xuống hộp</button>
   </section>
 </main>
 <script>
 const ST = { taken: "Đã uống", late: "Uống muộn", missed: "Chưa uống", pending: "Đến giờ uống", upcoming: "Chưa đến giờ" };
 let volume = Number(localStorage.getItem("vol") || 80);
+let schedLoaded = false;
 const $ = (id) => document.getElementById(id);
 
 function chip(el, text, ok) { el.textContent = text; el.className = "chip " + (ok === null ? "" : ok ? "ok" : "bad"); }
 
 function render(s) {
-  chip($("chipBox"), s.online ? "Hộp: đang hoạt động" : "Hộp: mất kết nối", s.online);
-  chip($("chipLid"), s.lid === 1 ? "Nắp: đang mở" : s.lid === 0 ? "Nắp: đóng" : "Nắp: --", null);
+  chip($("chipBox"), s.online ? "HỘP: ĐANG HOẠT ĐỘNG" : "HỘP: MẤT KẾT NỐI", s.online);
+  chip($("chipLid"), s.lid === 1 ? "NẮP: ĐANG MỞ" : s.lid === 0 ? "NẮP: ĐÓNG" : "NẮP: --", null);
   chip($("chipCloud"), s.cloud ? "Internet: có" : "Internet: mất", s.cloud);
   if (s.nextDose) {
     $("nextTime").textContent = s.nextDose.label + " " + s.nextDose.time;
-    const m = s.nextDose.inMin; $("nextCount").textContent = m >= 60 ? `còn ${Math.floor(m/60)} giờ ${m%60} phút` : `còn ${m} phút`;
+    const m = s.nextDose.inMin;
+    $("nextCount").textContent = m >= 60 ? `còn ${Math.floor(m/60)} giờ ${m%60} phút` : `còn ${m} phút`;
   }
   const slots = $("slots"); slots.replaceChildren();
   for (const d of s.today || []) {
@@ -91,6 +130,13 @@ function render(s) {
     div.querySelector(".st").textContent = ST[d.status] + (d.delayMin ? ` (${d.delayMin}')` : "");
     slots.appendChild(div);
   }
+  if (!schedLoaded && Array.isArray(s.today) && s.today.length === 3) {
+    const bySlot = Object.fromEntries(s.today.map(x => [x.slot, x.time]));
+    if (bySlot.morning) $("tMorning").value = bySlot.morning;
+    if (bySlot.noon) $("tNoon").value = bySlot.noon;
+    if (bySlot.evening) $("tEvening").value = bySlot.evening;
+    schedLoaded = true;
+  }
   const t = $("temp"); t.textContent = s.temperature == null ? "--" : s.temperature.toFixed(1) + " °C";
   t.className = "v" + (s.tempMax && s.temperature > s.tempMax ? " warn" : "");
   const h = $("hum"); h.textContent = s.humidity == null ? "--" : Math.round(s.humidity) + " %";
@@ -98,19 +144,69 @@ function render(s) {
   $("seen").textContent = s.lastSeen ? new Date(s.lastSeen * 1000).toLocaleTimeString("vi-VN") : "--";
 }
 
-async function refresh() { try { render(await (await fetch("/api/status")).json()); } catch (e) { chip($("chipBox"), "Gateway: mất kết nối", false); } }
+async function refresh() {
+  try { render(await (await fetch("/api/status")).json()); }
+  catch (e) { chip($("chipBox"), "Gateway: mất kết nối", false); }
+}
 
 async function cmd(action, body, okText) {
+  $("msg").textContent = "Đang gửi lệnh...";
   try {
-    const r = await fetch("/api/cmd/" + action, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
-    const j = await r.json(); $("msg").textContent = j.success ? okText : "Không thực hiện được: " + (j.error || r.status);
-  } catch (e) { $("msg").textContent = "Không gửi được lệnh"; }
+    const r = await fetch("/api/cmd/" + action, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {})
+    });
+    const j = await r.json();
+    $("msg").textContent = j.success ? okText : "Không thực hiện được: " + (j.error || r.status);
+  } catch (e) {
+    $("msg").textContent = "Không gửi được lệnh: " + e.message;
+  }
 }
+
 $("btnStop").onclick = () => cmd("stop", {}, "Đã tắt tiếng nhắc");
-$("btnTest").onclick = () => cmd("test", {}, "Đang phát thử");
-function setVol(v) { volume = Math.max(0, Math.min(100, v)); localStorage.setItem("vol", volume); cmd("volume", { value: volume }, "Âm lượng " + volume); }
-$("btnVolDown").onclick = () => setVol(volume - 10);
-$("btnVolUp").onclick = () => setVol(volume + 10);
+$("btnTest").onclick = () => cmd("test", {}, "ĐANG PHÁT THỬ - BẢN GHI ĐẦU TIÊN");
+function syncVolUI(v) {
+  volume = Math.max(0, Math.min(100, Number(v)));
+  $("volSlider").value = volume;
+  $("volSlider").style.setProperty("--p", volume + "%");
+  $("volVal").textContent = volume + "%";
+}
+
+function setVol(v, send = true) {
+  syncVolUI(v);
+  localStorage.setItem("vol", volume);
+  if (send) cmd("volume", { value: volume }, "Âm lượng " + volume + "%");
+}
+
+syncVolUI(volume);
+$("btnVolDown").onclick = () => setVol(volume - 10, true);
+$("btnVolUp").onclick = () => setVol(volume + 10, true);
+$("volSlider").oninput = (e) => syncVolUI(e.target.value);
+$("volSlider").onchange = (e) => setVol(e.target.value, true);
+
+$("btnSaveSched").onclick = async () => {
+  $("msg").textContent = "Đang lưu và nạp lịch xuống hộp...";
+  try {
+    const schedule = [
+      { slot: "morning", time: $("tMorning").value, track: 1 },
+      { slot: "noon", time: $("tNoon").value, track: 2 },
+      { slot: "evening", time: $("tEvening").value, track: 3 }
+    ];
+    const r = await fetch("/api/schedule", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ schedule })
+    });
+    const text = await r.text();
+    let j;
+    try { j = JSON.parse(text); } catch { throw new Error("Server trả về HTTP " + r.status + " (cần khởi động lại Gateway)"); }
+    $("msg").textContent = j.success ? "Đã lưu và nạp lịch mới xuống hộp thuốc" : "Lỗi nạp lịch: " + (j.error || r.status);
+    if (j.success) await refresh();
+  } catch (e) {
+    $("msg").textContent = "Lỗi: " + e.message;
+  }
+};
 
 refresh(); setInterval(refresh, 30000);
 const es = new EventSource("/api/stream");
