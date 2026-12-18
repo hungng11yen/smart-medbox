@@ -8,6 +8,7 @@ Route:
     POST /api/cmd/stop        tắt nhắc
     POST /api/cmd/test        thử loa (track 1)
     POST /api/cmd/volume      {"value": 80}
+    POST /api/schedule        {"schedule": [{"slot": "morning", "time": "07:00", "track": 1}, ...]}
 
 Dùng Server-Sent Events thay cho Socket.IO: không cần thư viện JS từ Internet, giao diện chạy cả khi mất mạng.
 """
@@ -52,13 +53,16 @@ class Broadcaster:
                     self._clients.remove(q)
 
 
-def create_app(state, router, store, broadcaster: Broadcaster, cloud_connected) -> Flask:
+def create_app(state, router, store, broadcaster: Broadcaster, cloud_connected, set_schedule=None) -> Flask:
     app = Flask(__name__)
     app.json.ensure_ascii = False
 
     def pick_device():
         name = request.args.get("device")
         return state.by_name(name) if name else (state.all() or [None])[0]
+
+    def unknown_device():
+        return jsonify({"success": False, "error": "unknown device"}), 404
 
     @app.get("/")
     def index():
@@ -74,12 +78,19 @@ def create_app(state, router, store, broadcaster: Broadcaster, cloud_connected) 
     @app.get("/api/history")
     def history():
         dev = pick_device()
-        days = max(1, min(30, int(request.args.get("days", 7))))
+        if dev is None:
+            return unknown_device()
+        try:
+            days = max(1, min(30, int(request.args.get("days", 7))))
+        except ValueError:
+            days = 7
         return jsonify(store.history(dev.name, days))
 
     @app.post("/api/cmd/<action>")
     def command(action):
         dev = pick_device()
+        if dev is None:
+            return unknown_device()
         body = request.get_json(silent=True) or {}
         mapping = {"stop": ("stop", {}), "test": ("testSpeaker", {"track": 1}),
                    "volume": ("setVolume", {"value": body.get("value", 80)})}
@@ -93,16 +104,14 @@ def create_app(state, router, store, broadcaster: Broadcaster, cloud_connected) 
     def update_schedule():
         dev = pick_device()
         if dev is None:
-            return jsonify({"success": False, "error": "unknown device"}), 404
+            return unknown_device()
+        if set_schedule is None:
+            return jsonify({"success": False, "error": "chưa hỗ trợ"}), 501
         body = request.get_json(silent=True) or {}
-        items = body.get("schedule")
-        if not isinstance(items, list) or len(items) != 3:
-            return jsonify({"success": False, "error": "cần đủ 3 khung giờ"}), 400
-        with state.lock:
-            dev.shared["schedule"] = items
-        ok = router.ota.push_schedule(dev)
-        broadcaster.broadcast("status", dev.snapshot(cloud_connected()))
-        return jsonify({"success": ok}), (200 if ok else 500)
+        result = set_schedule(dev, body.get("schedule"))
+        if result.get("success"):
+            return jsonify(result), 200
+        return jsonify(result), (400 if result.get("invalid") else 500)
 
     @app.get("/api/stream")
     def stream():

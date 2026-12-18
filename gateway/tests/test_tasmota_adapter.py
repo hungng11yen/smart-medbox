@@ -20,6 +20,8 @@ def test_parse_lid_lwt_state_status():
     assert ta.parse("LWT", "Offline") == {"online": False}
     assert ta.parse("STATE", '{"Wifi":{"RSSI":78}}') == {"rssi": 78}
     assert ta.parse("STATUS2", '{"StatusFWR":{"Version":"14.3.0(tasmota)"}}') == {"fwVersion": "14.3.0"}
+    assert ta.parse("STATUS2", '{"StatusFWR":{"Version":"14.3.0(medbox)","BuildDateTime":"2026-12-01T10:00:00"}}') \
+        == {"fwVersion": "14.3.0", "fwBuild": "2026-12-01T10:00:00"}
     assert ta.parse("attr", '{"scheduleVer":"v1"}') == {"scheduleVer": "v1"}
 
 

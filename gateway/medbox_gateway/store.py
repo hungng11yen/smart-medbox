@@ -4,6 +4,7 @@ Bảng:
 - telemetry(ts, device, key, value)       – biểu đồ local
 - events(ts, device, type, data)          – lid_open, lid_close, remind, local_remind, ota...
 - outbox(id, topic, payload, ts)          – tin chưa gửi được lên CoreIOT
+- kv(k, v)                                – giá trị cần nhớ qua lần khởi động lại (lịch, cấu hình từ CoreIOT)
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS telemetry (ts INTEGER, device TEXT, key TEXT, value REAL);
 CREATE TABLE IF NOT EXISTS events    (ts INTEGER, device TEXT, type TEXT, data TEXT);
 CREATE TABLE IF NOT EXISTS outbox    (id INTEGER PRIMARY KEY AUTOINCREMENT, topic TEXT, payload TEXT, ts INTEGER);
+CREATE TABLE IF NOT EXISTS kv        (k TEXT PRIMARY KEY, v TEXT);
 CREATE INDEX IF NOT EXISTS idx_tel ON telemetry(device, key, ts);
 CREATE INDEX IF NOT EXISTS idx_evt ON events(device, ts);
 """
@@ -68,6 +70,21 @@ class Store:
         with self._lock:
             self._db.executemany("DELETE FROM outbox WHERE id = ?", [(i,) for i in ids])
             self._db.commit()
+
+    def kv_set(self, key: str, value) -> None:
+        with self._lock:
+            self._db.execute("INSERT OR REPLACE INTO kv VALUES (?,?)", (key, json.dumps(value, ensure_ascii=False)))
+            self._db.commit()
+
+    def kv_get(self, key: str, default=None):
+        with self._lock:
+            row = self._db.execute("SELECT v FROM kv WHERE k = ?", (key,)).fetchone()
+        if row is None:
+            return default
+        try:
+            return json.loads(row[0])
+        except ValueError:
+            return default
 
     def outbox_size(self) -> int:
         with self._lock:

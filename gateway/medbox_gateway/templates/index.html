@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hộp thuốc của ông bà</title>
+<title>Hộp thuốc thông minh</title>
 <style>
   :root { --ink:#1F2A33; --muted:#4A5560; --bg:#F3F5F6; --card:#FFFFFF; --teal:#2F8F83;
           --ok:#1E7B4B; --okbg:#E3F4EA; --late:#8A5A00; --latebg:#FDF0D5; --bad:#B42318; --badbg:#FDE7E5;
@@ -57,7 +57,7 @@
 <body>
 <main>
   <header>
-    <h1>Hộp thuốc của ông bà</h1>
+    <h1>Hộp thuốc thông minh</h1>
     <div class="chips"><span id="chipBox" class="chip">Hộp: …</span><span id="chipLid" class="chip">NẮP: …</span><span id="chipCloud" class="chip">Internet: …</span></div>
   </header>
 
@@ -102,6 +102,7 @@
       <label class="slot">Tối <input type="time" id="tEvening" value="19:00" style="font:inherit; margin-top:6px;"></label>
     </div>
     <button class="primary" id="btnSaveSched">Lưu và Nạp lịch xuống hộp</button>
+    <p id="schedNote" style="font-size:18px; color:var(--late); min-height:24px;"></p>
   </section>
 </main>
 <script>
@@ -142,6 +143,9 @@ function render(s) {
   const h = $("hum"); h.textContent = s.humidity == null ? "--" : Math.round(s.humidity) + " %";
   h.className = "v" + (s.humMax && s.humidity > s.humMax ? " warn" : "");
   $("seen").textContent = s.lastSeen ? new Date(s.lastSeen * 1000).toLocaleTimeString("vi-VN") : "--";
+  $("schedNote").textContent = s.schedulePending
+    ? "Lịch vừa sửa tại nhà đang chờ CoreIOT xác nhận. Nếu ai sửa lịch trên Dashboard, lịch trên Dashboard sẽ được dùng."
+    : "";
 }
 
 async function refresh() {
@@ -186,13 +190,14 @@ $("volSlider").oninput = (e) => syncVolUI(e.target.value);
 $("volSlider").onchange = (e) => setVol(e.target.value, true);
 
 $("btnSaveSched").onclick = async () => {
+  const schedule = [
+    { slot: "morning", time: $("tMorning").value, track: 1 },
+    { slot: "noon", time: $("tNoon").value, track: 2 },
+    { slot: "evening", time: $("tEvening").value, track: 3 }
+  ];
+  if (schedule.some(x => !x.time)) { $("msg").textContent = "Hãy điền đủ 3 giờ uống thuốc."; return; }
   $("msg").textContent = "Đang lưu và nạp lịch xuống hộp...";
   try {
-    const schedule = [
-      { slot: "morning", time: $("tMorning").value, track: 1 },
-      { slot: "noon", time: $("tNoon").value, track: 2 },
-      { slot: "evening", time: $("tEvening").value, track: 3 }
-    ];
     const r = await fetch("/api/schedule", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -201,7 +206,13 @@ $("btnSaveSched").onclick = async () => {
     const text = await r.text();
     let j;
     try { j = JSON.parse(text); } catch { throw new Error("Server trả về HTTP " + r.status + " (cần khởi động lại Gateway)"); }
-    $("msg").textContent = j.success ? "Đã lưu và nạp lịch mới xuống hộp thuốc" : "Lỗi nạp lịch: " + (j.error || r.status);
+    if (j.success) {
+      $("msg").textContent = "Đã lưu lịch mới."
+        + (j.boxOnline ? " Hộp thuốc đang nạp lịch." : " Hộp đang mất kết nối, sẽ nạp lịch khi hộp bật lại.")
+        + (j.cloud ? " Đã gửi lên CoreIOT." : " Sẽ gửi lên CoreIOT khi có Internet.");
+    } else {
+      $("msg").textContent = "Lỗi nạp lịch: " + (j.error || r.status);
+    }
     if (j.success) await refresh();
   } catch (e) {
     $("msg").textContent = "Lỗi: " + e.message;

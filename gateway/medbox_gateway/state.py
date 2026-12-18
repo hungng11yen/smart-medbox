@@ -6,6 +6,7 @@ Kết quả chính thức (doseEvent, cảnh báo) vẫn do RuleChain trên Core
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
 import time
@@ -20,15 +21,65 @@ DEFAULT_SCHEDULE = [
 SLOT_LABEL = {"morning": "Sáng", "noon": "Trưa", "evening": "Tối"}
 
 
+MAX_SLOTS = 6
+
+
+def _parse_time(value) -> str:
+    text = str(value).strip()
+    parts = text.split(":")
+    if len(parts) != 2 or not all(p.strip().isdigit() for p in parts):
+        raise ValueError(f"giờ '{text}' không đúng dạng HH:MM")
+    hh, mm = int(parts[0]), int(parts[1])
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        raise ValueError(f"giờ '{text}' ngoài khoảng 00:00–23:59")
+    return f"{hh:02d}:{mm:02d}"
+
+
 def parse_schedule(value) -> list[dict]:
-    """Nhận schedule dạng list hoặc chuỗi JSON (CoreIOT có thể gửi cả 2 kiểu)."""
+    """Kiểm tra và chuẩn hoá lịch (CoreIOT có thể gửi list hoặc chuỗi JSON).
+
+    Lịch rỗng hoặc sai dạng -> ValueError. Không bao giờ trả về list rỗng: một lịch rỗng
+    đẩy xuống hộp sẽ làm hộp ngừng nhắc hoàn toàn.
+    """
     if isinstance(value, str):
-        value = json.loads(value)
-    out = []
-    for s in value or []:
-        hh, mm = str(s["time"]).split(":")
-        out.append({"slot": str(s["slot"]), "time": f"{int(hh):02d}:{int(mm):02d}", "track": int(s.get("track", 1))})
+        try:
+            value = json.loads(value)
+        except ValueError as exc:
+            raise ValueError("schedule không phải JSON hợp lệ") from exc
+    if not isinstance(value, list) or not value:
+        raise ValueError("schedule phải là danh sách có ít nhất 1 liều")
+    if len(value) > MAX_SLOTS:
+        raise ValueError(f"schedule tối đa {MAX_SLOTS} liều")
+    out, slots, times = [], set(), set()
+    for s in value:
+        if not isinstance(s, dict) or "slot" not in s or "time" not in s:
+            raise ValueError("mỗi liều cần có 'slot' và 'time'")
+        slot = str(s["slot"]).strip()
+        if not slot:
+            raise ValueError("'slot' không được để trống")
+        time_ = _parse_time(s["time"])
+        try:
+            track = int(s.get("track", 1))
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"track của '{slot}' phải là số") from exc
+        if not 1 <= track <= 255:
+            raise ValueError(f"track của '{slot}' phải trong 1–255")
+        if slot in slots or time_ in times:
+            raise ValueError(f"trùng liều '{slot}' hoặc giờ {time_}")
+        slots.add(slot)
+        times.add(time_)
+        out.append({"slot": slot, "time": time_, "track": track})
     return sorted(out, key=lambda s: s["time"])
+
+
+def schedule_version(schedule: list[dict]) -> str:
+    """Phiên bản lịch suy ra từ nội dung: cùng lịch -> cùng phiên bản, đổi lịch -> phiên bản mới.
+
+    Ví dụ '0700-1200-1900-3f2a'. Nhờ vậy Gateway biết hộp đang chạy đúng lịch hay chưa.
+    """
+    norm = parse_schedule(schedule)
+    digest = hashlib.sha1(json.dumps(norm, sort_keys=True).encode("utf-8")).hexdigest()[:4]
+    return "-".join(s["time"].replace(":", "") for s in norm) + "-" + digest
 
 
 class DoseTracker:
@@ -94,6 +145,14 @@ class DoseTracker:
         return None
 
 
+def _positive_int(value, default: int) -> int:
+    try:
+        v = int(float(value))
+    except (TypeError, ValueError):
+        return default
+    return v if v > 0 else default
+
+
 @dataclass
 class DeviceState:
     name: str
@@ -105,11 +164,15 @@ class DeviceState:
     humidity: float | None = None
     rssi: int | None = None
     fw_version: str | None = None
-    schedule_ver: str | None = None
+    schedule_ver: str | None = None      # phiên bản lịch hộp đang chạy (hộp tự báo)
+    fw_build: str | None = None          # BuildDateTime của firmware, để nhận ra OTA thành công
     last_seen: float | None = None
     shared: dict = field(default_factory=lambda: {"schedule": DEFAULT_SCHEDULE, "windowMin": 30,
                                                   "remindEveryMin": 10, "tempMax": 30, "humMax": 75})
     dose: DoseTracker = field(default_factory=DoseTracker)
+    schedule_known: bool = False         # đã có lịch thật (từ CoreIOT, Web UI hoặc lưu từ lần chạy trước)
+    pending_schedule: list | None = None  # lịch sửa trên Web UI, chờ CoreIOT xác nhận
+    last_push: tuple[str, float] | None = None  # (phiên bản, thời điểm) lần đẩy lịch gần nhất
 
     @property
     def schedule(self) -> list[dict]:
@@ -120,10 +183,8 @@ class DeviceState:
 
     @property
     def window_min(self) -> int:
-        try:
-            return int(self.shared.get("windowMin", 30))
-        except (TypeError, ValueError):
-            return 30
+        return _positive_int(self.shared.get("windowMin"), 30)
+
 
     def snapshot(self, cloud_connected: bool) -> dict:
         sched = self.schedule
@@ -134,6 +195,7 @@ class DeviceState:
             "fwVersion": self.fw_version, "scheduleVer": self.schedule_ver,
             "cloud": cloud_connected, "lastSeen": self.last_seen,
             "today": self.dose.slots(sched, self.window_min), "nextDose": DoseTracker.next_dose(sched),
+            "schedulePending": self.pending_schedule is not None,
         }
 
 
