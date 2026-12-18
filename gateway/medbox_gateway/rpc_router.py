@@ -59,7 +59,7 @@ class RpcRouter:
             return {"success": True, "status": "started"}
         elif method == "reloadSchedule":
             ok = self.ota.push_schedule(dev)
-            return {"success": ok} if ok else {"success": False, "error": "không tạo được schedule.be"}
+            return {"success": True} if ok else {"success": False, "error": "lịch không hợp lệ hoặc thiếu file mẫu"}
         elif method == "getStatus":
             if dev.online:
                 self.bus.send(dev.topic, ta.cmd_status_fw())

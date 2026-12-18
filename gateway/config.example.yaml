@@ -16,7 +16,7 @@ http:
   ui_host: 0.0.0.0       # 0.0.0.0 = cho điện thoại/tablet cùng Wi-Fi truy cập
   ui_port: 5000          # Giao diện local
   fw_port: 8000          # Phục vụ file OTA cho hộp
-  public_ip: 192.168.1.10  # IP LAN của máy chạy Gateway (hộp dùng IP này để tải file)
+  public_ip: 192.168.137.1 # IP của PC mà hộp kết nối tới (Mobile hotspot của Windows luôn là 192.168.137.1)
 
 storage:
   db_path: gateway.db

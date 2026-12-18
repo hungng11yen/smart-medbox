@@ -92,7 +92,12 @@ def parse(kind: str, payload: bytes | str) -> dict:
         return data
     if kind == KIND_STATUS2:
         fwr = data.get("StatusFWR") or {}
-        return {"fwVersion": _version(str(fwr["Version"]))} if "Version" in fwr else {}
+        if "Version" not in fwr:
+            return {}
+        out = {"fwVersion": _version(str(fwr["Version"]))}
+        if fwr.get("BuildDateTime"):
+            out["fwBuild"] = str(fwr["BuildDateTime"])
+        return out
     if kind == KIND_RESULT:
         return {"result": data}
     return {}

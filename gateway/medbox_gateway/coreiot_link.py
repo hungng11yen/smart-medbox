@@ -28,7 +28,7 @@ T_ATTR_RESP = "v1/gateway/attributes/response"
 T_RPC = "v1/gateway/rpc"
 
 OnRpc = Callable[[str, int, str, dict], dict]   # trả về dict để gửi lại CoreIOT
-OnAttr = Callable[[str, dict], None]
+OnAttr = Callable[[str, dict, str], None]   # (thiết bị, attribute, "update" | "response")
 
 
 # ---- Hàm thuần (dễ test, không cần mạng) ----
@@ -201,12 +201,12 @@ class CoreIotLink:
                 self._pool.submit(self._handle_rpc, *parsed)
         elif msg.topic == T_ATTR:
             if payload.get("device") and isinstance(payload.get("data"), dict):
-                self._pool.submit(self._safe_attr, payload["device"], payload["data"])
+                self._pool.submit(self._safe_attr, payload["device"], payload["data"], "update")
         elif msg.topic == T_ATTR_RESP:
             keys = self._pending.pop(payload.get("id"), None)
             parsed = parse_attr_response(payload, keys)
             if parsed:
-                self._pool.submit(self._safe_attr, *parsed)
+                self._pool.submit(self._safe_attr, *parsed, "response")
 
     def _handle_rpc(self, name: str, rid: int, method: str, params: dict) -> None:
         log.info("← RPC %s.%s(%s) id=%s", name, method, params, rid)
@@ -220,9 +220,9 @@ class CoreIotLink:
         except Exception:
             log.exception("Không gửi được trả lời RPC %s", method)
 
-    def _safe_attr(self, name: str, attrs: dict) -> None:
-        log.info("← attribute %s: %s", name, list(attrs))
+    def _safe_attr(self, name: str, attrs: dict, source: str = "update") -> None:
+        log.info("← attribute %s (%s): %s", name, source, list(attrs))
         try:
-            self.on_attr(name, attrs)
+            self.on_attr(name, attrs, source)
         except Exception:
             log.exception("Lỗi xử lý attribute")

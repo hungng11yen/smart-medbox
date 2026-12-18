@@ -36,6 +36,7 @@ class FakeBox:
     def __init__(self, args):
         self.t = args.topic
         self.version = "14.3.0(sim)"
+        self.build = "2026-12-01T10:00:00"
         self.lid = 0
         self.temp = 27.0
         self.alive = True
@@ -92,7 +93,8 @@ class FakeBox:
             elif val == "stop":
                 self.say("LOA: dừng, LED tắt")
         elif cmd == "Status" and val == "2":
-            self.pub(f"stat/{self.t}/STATUS2", {"StatusFWR": {"Version": self.version}})
+            self.pub(f"stat/{self.t}/STATUS2", {"StatusFWR": {"Version": self.version,
+                                                               "BuildDateTime": self.build}})
         elif cmd == "Backlog":
             for part in [p.strip() for p in val.split(";")]:
                 self.handle_backlog(part)
@@ -124,6 +126,7 @@ class FakeBox:
         time.sleep(5)
         m = re.search(r"-([0-9][^/]*)\.bin$", getattr(self, "ota_url", ""))
         self.version = f"{m.group(1)}(sim)" if m else "14.4.0(sim)"
+        self.build = datetime.now().isoformat(timespec="seconds")
         self.online()
         self.say(f"OTA: đã lên {self.version}")
 
@@ -134,7 +137,7 @@ class FakeBox:
             try:
                 text = requests.get(url, timeout=10).text
                 text = "\n".join(ln for ln in text.splitlines() if not ln.lstrip().startswith("#"))
-                m = re.search(r'SCHEDULE_VER\s*=\s*"([^"]+)"', text)
+                m = re.search(r'SCHED(?:ULE)?_VER\s*=\s*"([^"]+)"', text)  # file mẫu dùng SCHED_VER
                 ver = m.group(1) if m else ver
                 times = re.findall(r'"h":\s*(\d+),\s*"m":\s*(\d+)', text)
                 self.say("Lịch: đã nạp " + ", ".join(f"{int(h):02d}:{int(mi):02d}" for h, mi in times))

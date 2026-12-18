@@ -7,6 +7,7 @@ import logging
 import signal
 import sys
 import threading
+import time
 from datetime import datetime
 
 from medbox_gateway import tasmota_adapter as ta
@@ -16,13 +17,15 @@ from medbox_gateway.fallback import Fallback
 from medbox_gateway.local_bus import LocalBus
 from medbox_gateway.ota import Ota
 from medbox_gateway.rpc_router import RpcRouter
-from medbox_gateway.state import StateStore
+from medbox_gateway.state import DEFAULT_SCHEDULE, StateStore, parse_schedule, schedule_version
 from medbox_gateway.store import Store, now_ms
 from medbox_gateway.webui import Broadcaster, create_app
 
 log = logging.getLogger("medbox")
 
 SHARED_KEYS = ["schedule", "windowMin", "remindEveryMin", "tempMax", "humMax"]
+RESYNC_S = 120        # không đẩy lại cùng một phiên bản lịch trong vòng 2 phút
+ONLINE_CHECK_S = 20   # hộp online lại: chờ hộp tự báo scheduleVer, quá 20 giây thì kiểm tra và đẩy lịch
 
 
 class Gateway:
@@ -36,10 +39,36 @@ class Gateway:
         self.link = CoreIotLink(cfg.coreiot, self.store, on_rpc=self.on_rpc, on_attr=self.on_attr,
                                 on_connected=self.on_cloud_connected)
         self.ota = Ota(cfg, self.bus, self.link, self.state, self.store)
-        self.router = RpcRouter(self.bus, self.state, self.store, self.ota, lambda: self.link.connected)
         self.fallback = Fallback(self.bus, self.link, self.state, self.store,
                                  cfg.storage.get("timezone", "Asia/Ho_Chi_Minh"))
+        self.router = RpcRouter(self.bus, self.state, self.store, self.ota, lambda: self.link.connected)
+        self._restore_shared()
         self._restore_today()
+
+    # ---------- Nhớ qua lần khởi động lại ----------
+    def _restore_shared(self) -> None:
+        """Nạp lại lịch và cấu hình đã nhận từ CoreIOT, để lịch dự phòng đúng cả khi khởi động lúc mất mạng."""
+        for dev in self.state.all():
+            saved = self.store.kv_get(f"shared:{dev.name}")
+            if isinstance(saved, dict):
+                dev.shared.update({k: v for k, v in saved.items() if k in SHARED_KEYS and k != "schedule"})
+                if "schedule" in saved:
+                    try:
+                        dev.shared["schedule"] = parse_schedule(saved["schedule"])
+                        dev.schedule_known = True
+                    except ValueError:
+                        dev.shared["schedule"] = DEFAULT_SCHEDULE
+            pending = self.store.kv_get(f"pending:{dev.name}")
+            if pending:
+                try:
+                    dev.pending_schedule = parse_schedule(pending)
+                except ValueError:
+                    dev.pending_schedule = None
+
+    def _save_shared(self, dev) -> None:
+        data = {k: v for k, v in dev.shared.items() if k != "schedule" or dev.schedule_known}
+        self.store.kv_set(f"shared:{dev.name}", data)
+        self.store.kv_set(f"pending:{dev.name}", dev.pending_schedule)
 
     def _restore_today(self) -> None:
         """Nạp lại các lần mở nắp hôm nay từ SQLite, để giao diện đúng sau khi khởi động lại."""
@@ -65,6 +94,11 @@ class Gateway:
                     self.link.connect_device(dev.name, dev.type)
                     self.link.send_telemetry(dev.name, {"online": True}, ts)
                     self.bus.send(dev.topic, ta.cmd_status_fw())
+                    # Hộp có thể vừa khởi động lại: chưa biết hộp đang chạy lịch nào cho tới khi hộp báo lại
+                    dev.schedule_ver = None
+                    timer = threading.Timer(ONLINE_CHECK_S, self._ensure_later, args=[dev.name])
+                    timer.daemon = True
+                    timer.start()
                     if not was:
                         log.info("Hộp %s online", dev.name)
                 else:
@@ -87,11 +121,14 @@ class Gateway:
             elif kind == ta.KIND_EVENT:
                 evt = data["event"]
                 self.store.save_event(dev.name, str(evt.get("type", "event")), evt, ts)
+                values = {"boxEvent": evt}  # taken, missed, alert, local_remind: để RuleChain/Dashboard dùng
                 if evt.get("type") == "local_remind":
-                    self.link.send_telemetry(dev.name, {"localRemind": evt.get("track")}, ts)
+                    values["localRemind"] = evt.get("track")
+                self.link.send_telemetry(dev.name, values, ts)
             elif kind == ta.KIND_ATTR:
                 if "scheduleVer" in data:
                     self.ota.on_schedule_ver(dev, str(data["scheduleVer"]))
+                    self.ensure_box_schedule(dev)
                 others = {k: v for k, v in data.items() if k != "scheduleVer"}
                 if others:
                     self.link.send_attributes(dev.name, others)
@@ -99,7 +136,9 @@ class Gateway:
                 # Luôn gửi lại (chỉ xảy ra khi hộp vừa online): CoreIOT luôn có phiên bản đúng,
                 # kể cả khi lần gửi trước bị mất hoặc thiết bị trên CoreIOT vừa được tạo lại.
                 dev.fw_version = data["fwVersion"]
+                dev.fw_build = data.get("fwBuild", dev.fw_build)
                 self.link.send_attributes(dev.name, {"fwVersion": dev.fw_version})
+                self.link.send_telemetry(dev.name, {"current_fw_version": dev.fw_version}, ts)
             elif kind == ta.KIND_RESULT:
                 log.debug("RESULT %s: %s", dev.name, data["result"])
         self.push_status(dev)
@@ -107,23 +146,100 @@ class Gateway:
     def push_status(self, dev) -> None:
         self.broadcaster.broadcast("status", dev.snapshot(self.link.connected))
 
+    # ---------- Lịch trên hộp ----------
+    def ensure_box_schedule(self, dev) -> bool:
+        """Hộp chạy lịch khác lịch Gateway đang giữ (vd đổi lịch lúc hộp offline) -> đẩy lại. True nếu đã đẩy."""
+        if not dev.schedule_known or not dev.online:
+            return False
+        try:
+            want = schedule_version(dev.schedule)
+        except ValueError:
+            return False
+        if dev.schedule_ver == want:
+            return False
+        if dev.last_push and dev.last_push[0] == want and time.time() - dev.last_push[1] < RESYNC_S:
+            return False  # vừa đẩy xong, chờ hộp báo lại
+        log.info("Hộp %s đang chạy lịch %s, Gateway giữ lịch %s: đẩy lại", dev.name, dev.schedule_ver, want)
+        return self.ota.push_schedule(dev)
+
+    def _ensure_later(self, device_name: str) -> None:
+        dev = self.state.by_name(device_name)
+        if dev is None:
+            return
+        with self.state.lock:
+            self.ensure_box_schedule(dev)
+
+    def set_local_schedule(self, dev, items) -> dict:
+        """Lịch sửa trên Web UI: áp dụng ngay cho hộp và lịch dự phòng, gửi đề nghị lên CoreIOT.
+
+        CoreIOT giữ lịch chính thức (shared attribute 'schedule'). Gateway không tự ghi được shared
+        attribute, nên gửi client attribute 'scheduleRequest'; RuleChain của TV3 chép nó sang
+        'schedule'. Khi CoreIOT gửi về đúng lịch này, lịch hết trạng thái "chờ xác nhận".
+        """
+        try:
+            new = parse_schedule(items)
+        except ValueError as exc:
+            return {"success": False, "invalid": True, "error": str(exc)}
+        with self.state.lock:
+            dev.pending_schedule = new
+            dev.shared["schedule"] = new
+            dev.schedule_known = True
+            self._save_shared(dev)
+            self.fallback.load_schedule(dev.name, new)
+            ok = self.ota.push_schedule(dev)
+        self.link.send_attributes(dev.name, {"scheduleRequest": new})
+        self.store.save_event(dev.name, "schedule_local", {"schedule": new})
+        self.push_status(dev)
+        if not ok:
+            return {"success": False, "error": "không tạo được schedule.be (thiếu file mẫu?)"}
+        return {"success": True, "ver": schedule_version(new), "boxOnline": dev.online,
+                "cloud": self.link.connected}
+
     # ---------- Từ CoreIOT ----------
     def on_rpc(self, device_name: str, request_id: int, method: str, params: dict) -> dict:
         return self.router.route_rpc(device_name, request_id, method, params)
 
-    def on_attr(self, device_name: str, attrs: dict) -> None:
+    def on_attr(self, device_name: str, attrs: dict, source: str = "update") -> None:
+        """source = "update" (CoreIOT đẩy khi có thay đổi) hoặc "response" (Gateway hỏi lúc vừa kết nối)."""
         dev = self.state.by_name(device_name)
         if dev is None:
             return
-        shared = {k: v for k, v in attrs.items() if k in SHARED_KEYS}
-        if shared:
-            old_schedule = dev.shared.get("schedule")
-            dev.shared.update(shared)
-            if "schedule" in shared and shared["schedule"] != old_schedule:
-                self.fallback.load_schedule(dev.name, dev.shared["schedule"])
-                self.ota.push_schedule(dev)
-        if "fw_version" in attrs and "fw_checksum" in attrs:
-            self.ota.on_fw_attributes(dev, attrs)
+        with self.state.lock:
+            shared = {k: v for k, v in attrs.items() if k in SHARED_KEYS}
+            new = None
+            if "schedule" in shared:
+                try:
+                    new = parse_schedule(shared["schedule"])
+                except ValueError as exc:
+                    log.warning("Bỏ qua 'schedule' không hợp lệ từ CoreIOT (%s); hộp giữ lịch đang chạy", exc)
+                    self.store.save_event(dev.name, "schedule_rejected", {"error": str(exc)})
+                    new = None
+                    del shared["schedule"]
+                else:
+                    pending = dev.pending_schedule
+                    if pending is not None and new != pending and source == "response":
+                        log.info("CoreIOT vẫn giữ lịch cũ; giữ lịch vừa sửa trên Web UI, chờ CoreIOT cập nhật")
+                        new = None
+                        del shared["schedule"]
+                    else:
+                        if pending is not None:
+                            log.info("CoreIOT đã xác nhận lịch" if new == pending
+                                     else "Lịch trên Dashboard thay cho lịch sửa trên Web UI")
+                            dev.pending_schedule = None
+                        shared["schedule"] = new
+            if shared:
+                changed = new is not None and (not dev.schedule_known or new != dev.schedule)
+                dev.shared.update(shared)
+                if new is not None:
+                    dev.schedule_known = True
+                self._save_shared(dev)
+                if changed:
+                    self.fallback.load_schedule(dev.name, new)
+                    self.ota.push_schedule(dev)
+                elif new is not None:
+                    self.ensure_box_schedule(dev)
+            if "fw_version" in attrs and "fw_checksum" in attrs:
+                self.ota.on_fw_attributes(dev, attrs)
         self.push_status(dev)
 
     def on_cloud_connected(self) -> None:
@@ -139,7 +255,8 @@ class Gateway:
         self.fallback.start()
         self.bus.start()
         self.link.start()
-        app = create_app(self.state, self.router, self.store, self.broadcaster, lambda: self.link.connected)
+        app = create_app(self.state, self.router, self.store, self.broadcaster, lambda: self.link.connected,
+                         set_schedule=self.set_local_schedule)
         host = self.cfg.http.get("ui_host", "0.0.0.0")
         port = int(self.cfg.http.get("ui_port", 5000))
         log.info("Giao diện local: http://%s:%s/", self.cfg.http.get("public_ip", "localhost"), port)

@@ -1,6 +1,8 @@
 """OTA firmware và nạp lại lịch uống thuốc (T14).
 
-fw_state theo quy ước CoreIOT: DOWNLOADING -> DOWNLOADED -> VERIFIED -> UPDATING -> UPDATED | FAILED
+fw_state theo quy ước CoreIOT: DOWNLOADING -> DOWNLOADED -> VERIFIED -> UPDATING -> UPDATED | FAILED.
+CoreIOT (ThingsBoard) đọc fw_state, fw_error, current_fw_title, current_fw_version từ TELEMETRY,
+không phải attribute: dashboard OTA chỉ hiện tiến trình khi gửi đúng loại.
 """
 
 from __future__ import annotations
@@ -9,7 +11,6 @@ import hashlib
 import logging
 import threading
 import time
-from datetime import datetime
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -17,7 +18,7 @@ from pathlib import Path
 import requests
 
 from medbox_gateway import tasmota_adapter as ta
-from medbox_gateway.state import parse_schedule
+from medbox_gateway.state import parse_schedule, schedule_version
 
 log = logging.getLogger(__name__)
 
@@ -54,10 +55,10 @@ class Ota:
 
     # ---------- Firmware ----------
     def report(self, dev, state: str, **extra) -> None:
-        attrs = {"fw_state": state, **{k: v for k, v in extra.items() if v is not None}}
+        values = {"fw_state": state, **{k: v for k, v in extra.items() if v is not None}}
         log.info("OTA %s: %s %s", dev.name, state, extra or "")
-        self.link.send_attributes(dev.name, attrs)
-        self.store.save_event(dev.name, "ota", attrs)
+        self.link.send_telemetry(dev.name, values)
+        self.store.save_event(dev.name, "ota", values)
 
     def in_dose_window(self, dev) -> bool:
         return any(s["status"] == "pending" for s in dev.dose.slots(dev.schedule, dev.window_min))
@@ -77,20 +78,34 @@ class Ota:
                 h.update(chunk)
         return h.hexdigest().lower() == sha256.strip().lower()
 
-    def wait_for_version(self, dev, old_version: str | None, version: str, timeout: int = 300) -> bool:
-        """Chờ hộp khởi động lại (LWT Offline -> Online) rồi hỏi Status 2 và so phiên bản."""
+    @staticmethod
+    def is_new_firmware(cur: str | None, cur_build: str | None, version: str,
+                        old_version: str | None, old_build: str | None) -> bool:
+        """Hộp đã chạy firmware mới chưa?
+
+        Bản build lại từ cùng phiên bản Tasmota vẫn báo cùng số phiên bản (vd 14.3.0), nên so thêm
+        BuildDateTime. Chưa biết phiên bản/bản build cũ thì chỉ tin khi khớp đúng phiên bản đích.
+        """
+        if not cur:
+            return False
+        if cur == version or cur.startswith(version):
+            return True
+        if old_build and cur_build and cur_build != old_build:
+            return True
+        return bool(old_version) and cur != old_version
+
+    def wait_for_version(self, dev, old_version: str | None, old_build: str | None, version: str,
+                         timeout: int = 300, poll: float = 10) -> bool:
+        """Hỏi Status 2 định kỳ tới khi hộp báo firmware mới, hoặc hết giờ."""
         deadline = time.time() + timeout
-        went_offline = False
         while time.time() < deadline:
+            time.sleep(poll)
             if not dev.online:
-                went_offline = True
-            if went_offline and dev.online:
-                self.bus.send(dev.topic, ta.cmd_status_fw())
-                time.sleep(3)
-                cur = dev.fw_version
-                if cur and (cur == version or cur.startswith(version) or cur != old_version):
-                    return True
-            time.sleep(2)
+                continue  # đang khởi động lại
+            self.bus.send(dev.topic, ta.cmd_status_fw())
+            time.sleep(3)
+            if self.is_new_firmware(dev.fw_version, dev.fw_build, version, old_version, old_build):
+                return True
         return False
 
     def handle_fw_update(self, dev, url: str, version: str, sha256: str, title: str = "medbox-tasmota") -> None:
@@ -105,7 +120,7 @@ class Ota:
                 return self.report(dev, "FAILED", fw_error="dose window")
             fname = f"{dev.topic}-{version}.bin".replace("/", "_")
             path = self.fw_dir / fname
-            self.report(dev, "DOWNLOADING", fw_title=title, fw_version=version)
+            self.report(dev, "DOWNLOADING")
             try:
                 self.download(url, path)
             except requests.RequestException as exc:
@@ -115,10 +130,10 @@ class Ota:
                 path.unlink(missing_ok=True)
                 return self.report(dev, "FAILED", fw_error="checksum mismatch")
             self.report(dev, "VERIFIED")
-            old = dev.fw_version
+            old, old_build = dev.fw_version, dev.fw_build
             self.bus.send(dev.topic, ta.cmd_upgrade(self.url_for(fname)))
             self.report(dev, "UPDATING")
-            if self.wait_for_version(dev, old, version):
+            if self.wait_for_version(dev, old, old_build, version):
                 self.report(dev, "UPDATED", current_fw_title=title, current_fw_version=dev.fw_version)
             else:
                 self.report(dev, "FAILED", fw_error="timeout: hộp không lên phiên bản mới sau 5 phút")
@@ -141,7 +156,10 @@ class Ota:
 
     # ---------- Lịch uống thuốc ----------
     def build_schedule_script(self, schedule, ver: str) -> str:
-        """Điền danh sách liều và phiên bản vào file mẫu schedule.be.tpl (của TV1)."""
+        """Điền danh sách liều và phiên bản vào file mẫu schedule.be.tpl (của TV1).
+
+        Lịch rỗng/sai dạng -> ValueError (không bao giờ tạo script không có liều nào).
+        """
         rows = []
         for s in parse_schedule(schedule):
             hh, mm = s["time"].split(":")
@@ -154,19 +172,29 @@ class Ota:
         return "\n".join(out) + "\n"
 
     def push_schedule(self, dev) -> bool:
-        """Ghi schedule.be vào thư mục OTA và ra lệnh cho hộp tải + nạp lại."""
+        """Ghi schedule.be vào thư mục OTA; hộp online thì ra lệnh tải + nạp lại ngay.
+
+        Hộp offline: file vẫn được ghi, Gateway đẩy lại khi hộp báo scheduleVer khác (xem
+        Gateway.ensure_box_schedule). Trả về False nếu không tạo được script.
+        """
         if not self.template.exists():
             log.error("Không thấy file mẫu %s – cần file của TV1", self.template)
             return False
-        ver = datetime.now().strftime("%Y%m%d-%H%M%S")
+        try:
+            ver = schedule_version(dev.shared.get("schedule"))
+            script = self.build_schedule_script(dev.shared.get("schedule"), ver)
+        except ValueError as exc:
+            log.error("Không đẩy lịch cho %s: %s", dev.name, exc)
+            return False
         fname = f"schedule-{dev.topic}.be"
-        (self.fw_dir / fname).write_text(self.build_schedule_script(dev.shared.get("schedule"), ver), encoding="utf-8")
+        (self.fw_dir / fname).write_text(script, encoding="utf-8")
         if dev.online:
             self.bus.send(dev.topic, ta.cmd_fetch_script(self.url_for(fname)))
-            log.info("Đã gửi lịch mới %s cho %s", ver, dev.name)
+            dev.last_push = (ver, time.time())
+            log.info("Đã gửi lịch %s cho %s", ver, dev.name)
         else:
-            log.info("Hộp %s offline, lịch %s sẽ được đẩy khi online", dev.name, ver)
-        self.store.save_event(dev.name, "schedule_push", {"ver": ver})
+            log.info("Hộp %s offline, lịch %s sẽ được đẩy khi hộp online lại", dev.name, ver)
+        self.store.save_event(dev.name, "schedule_push", {"ver": ver, "sent": dev.online})
         return True
 
     def on_schedule_ver(self, dev, ver: str) -> None:

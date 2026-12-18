@@ -102,6 +102,12 @@ def shifted(schedule: list[dict]) -> list[dict]:
     return new
 
 
+def mask_email(email: str) -> str:
+    """Không ghi nguyên email vào báo cáo (báo cáo được commit lên Git)."""
+    name, _, domain = email.partition("@")
+    return f"{name[:1]}***@{domain}" if domain else "***"
+
+
 def http_hint(exc) -> str:
     code = getattr(getattr(exc, "response", None), "status_code", None)
     return {401: "sai email/mật khẩu CoreIOT",
@@ -126,7 +132,7 @@ def main() -> int:
 
     try:
         api.login(args.user, password)
-        r.ok("C01", "Đăng nhập CoreIOT", args.user)
+        r.ok("C01", "Đăng nhập CoreIOT", mask_email(args.user))
     except Exception as exc:
         r.fail("C01", "Đăng nhập CoreIOT", http_hint(exc), "đăng nhập thử trên trình duyệt với cùng email/mật khẩu")
         return r.finish()
