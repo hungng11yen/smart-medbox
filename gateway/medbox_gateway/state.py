@@ -163,6 +163,7 @@ class DeviceState:
     temperature: float | None = None
     humidity: float | None = None
     rssi: int | None = None
+    volume: int | None = None            # âm lượng loa hộp đang dùng (0–100), lấy từ phản hồi của hộp
     fw_version: str | None = None
     schedule_ver: str | None = None      # phiên bản lịch hộp đang chạy (hộp tự báo)
     fw_build: str | None = None          # BuildDateTime của firmware, để nhận ra OTA thành công
@@ -191,6 +192,7 @@ class DeviceState:
         return {
             "device": self.name, "online": self.online, "lid": self.lid,
             "temperature": self.temperature, "humidity": self.humidity, "rssi": self.rssi,
+            "volume": self.volume,
             "tempMax": self.shared.get("tempMax"), "humMax": self.shared.get("humMax"),
             "fwVersion": self.fw_version, "scheduleVer": self.schedule_ver,
             "cloud": cloud_connected, "lastSeen": self.last_seen,

@@ -146,7 +146,12 @@ function render(s) {
   $("schedNote").textContent = s.schedulePending
     ? "Lịch vừa sửa tại nhà đang chờ CoreIOT xác nhận. Nếu ai sửa lịch trên Dashboard, lịch trên Dashboard sẽ được dùng."
     : "";
-}
+
+    if (s.volume != null && document.activeElement !== $("volSlider")) {
+      syncVolUI(s.volume);
+      localStorage.setItem("vol", s.volume);
+    }
+  }
 
 async function refresh() {
   try { render(await (await fetch("/api/status")).json()); }

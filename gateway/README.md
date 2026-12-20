@@ -32,7 +32,7 @@ python -m medbox_gateway --config config.yaml
 
 Lần sau chỉ cần nháy đúp `deploy\windows\run_gateway.bat`.
 
-> `config.yaml` chứa token và mật khẩu, đã nằm trong `.gitignore`. **Không bao giờ commit file này.**
+> `config.yaml` chứa token và mật khẩu, đã nằm trong `.gitignore`.
 
 ## Thử khi chưa có hộp thật
 

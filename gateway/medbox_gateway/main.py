@@ -94,6 +94,7 @@ class Gateway:
                     self.link.connect_device(dev.name, dev.type)
                     self.link.send_telemetry(dev.name, {"online": True}, ts)
                     self.bus.send(dev.topic, ta.cmd_status_fw())
+                    self.bus.send(dev.topic, ta.cmd_query_volume())
                     # Hộp có thể vừa khởi động lại: chưa biết hộp đang chạy lịch nào cho tới khi hộp báo lại
                     dev.schedule_ver = None
                     timer = threading.Timer(ONLINE_CHECK_S, self._ensure_later, args=[dev.name])
@@ -141,6 +142,12 @@ class Gateway:
                 self.link.send_telemetry(dev.name, {"current_fw_version": dev.fw_version}, ts)
             elif kind == ta.KIND_RESULT:
                 log.debug("RESULT %s: %s", dev.name, data["result"])
+                vol = data.get("volume")
+                if vol is not None and vol != dev.volume:
+                    # Âm lượng đổi (từ Web UI, CoreIOT hay Console): báo cho cả CoreIOT và Web UI
+                    dev.volume = vol
+                    self.link.send_telemetry(dev.name, {"volume": vol}, ts)
+                    log.info("Âm lượng %s: %d%%", dev.name, vol)
         self.push_status(dev)
 
     def push_status(self, dev) -> None:
