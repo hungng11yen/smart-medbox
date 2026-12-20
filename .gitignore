@@ -34,3 +34,5 @@ firmware/build/
 .idea/
 .DS_Store
 Thumbs.db
+
+gateway/test-results/
