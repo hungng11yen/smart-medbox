@@ -47,11 +47,11 @@ Loại hợp lệ: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`.
 
 - **Không commit bí mật**: access token CoreIOT, mật khẩu MQTT, App Password Gmail. Chúng nằm trong `config.yaml` (đã có trong `.gitignore`); trên Git chỉ có `config.example.yaml`.
 - **Xuất cấu hình CoreIOT sau mỗi thay đổi lớn** (RuleChain, Dashboard, device profile) vào `coreiot/` để có lịch sử và có thể khôi phục.
-- **Backup cấu hình Tasmota** (Configuration → Backup) vào `firmware/backups/` khi đổi GPIO hoặc Rules.
+- **Không commit backup cấu hình Tasmota** (`*.dmp`): file chứa mật khẩu Wi-Fi và MQTT. Khi đổi GPIO hoặc Rules, cập nhật `firmware/tasmota/setup-commands.txt` và `firmware/README.md`.
 - Mỗi thay đổi ảnh hưởng tới **giao thức** (topic, payload, tên RPC, khoá telemetry) phải cập nhật [`docs/mqtt-topics.md`](docs/mqtt-topics.md) trong cùng PR và báo cả nhóm.
 
 ## 5. Issue
 
-- Mỗi việc trong checklist của [Hướng dẫn triển khai](https://claude.ai/artifact/5eU4tS431iMCiexgFb9U9N) là một issue, gán người làm và label mảng.
+- Mỗi việc cần làm là một issue (mẫu **Công việc**), gán người làm và label mảng; mã TC lấy từ [`docs/test-plan.md`](docs/test-plan.md).
 - Lỗi phát hiện khi kiểm thử dùng mẫu **Bug report**, ghi rõ mã TC liên quan.
 - Đóng issue bằng PR: ghi `Closes #12` trong mô tả PR.

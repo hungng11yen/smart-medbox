@@ -1,61 +1,59 @@
-# Smart MedBox — Phần cứng & Firmware Node
+# Firmware hộp thuốc (Tasmota32-S3 + Berry)
 
-Phân hệ phần cứng hộp thuốc thông minh sử dụng vi điều khiển **YoloUNO (ESP32-S3)** chạy firmware **Tasmota32-S3** kết hợp **Berry Script**, hỗ trợ nhắc uống thuốc theo lịch (cả khi online lẫn offline), giám sát nhiệt độ/độ ẩm bảo quản thuốc, phát hiện đóng/mở nắp theo thời gian thực và cập nhật firmware không dây (OTA).
+Người phụ trách: Dương Lê Ngọc Khang. Hộp dùng **YoloUNO (ESP32-S3)** chạy **Tasmota32-S3** và script **Berry**: đo nhiệt độ/độ ẩm, báo mở/đóng nắp, phát giọng nói, tự nhắc theo lịch dự phòng khi không có Gateway, cập nhật firmware qua OTA.
 
----
+## 1. Nối dây (YoloUNO – ESP32-S3)
 
-## 1. Sơ đồ nối dây phần cứng (YoloUNO — ESP32-S3)
-
-| Module ngoại vi | Chân trên Module | Chân YoloUNO | GPIO | Cấu hình Tasmota | Ghi chú kỹ thuật |
+| Module | Chân module | Chân YoloUNO | GPIO | Cấu hình Tasmota | Ghi chú |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Cảm biến DHT20** | `VDD` / `SDA` / `GND` / `SCL` | `3V3` / `SDA` / `GND` / `SCL` | `GPIO11` (SDA)<br>`GPIO12` (SCL) | `I2C SDA (1)`<br>`I2C SCL (1)` | Địa chỉ I2C `0x38`, đọc qua driver Berry `dht20.be`. |
-| **Công tắc KW12** | `C` (COM) / `NO` | `GND` / `D11` | `GPIO38` | `Switch (1)` | Dùng kéo lên nội (`SwitchMode1 1`), mở nắp = `1`, đóng nắp = `0`. |
-| **DFPlayer Mini** | `VCC` / `GND` / `RX` | `5V` / `GND` / `D12` | `GPIO47` | `MP3 Player (1)` | Nối `RX` qua trở $1\text{ k}\Omega$; gắn tụ $470\ \mu\text{F}$ sát `VCC–GND`. |
-| **Loa 3W 4Ω 40mm** | Cực `+` / Cực `-` | `SPK_1` / `SPK_2` *(DFPlayer)* | — | — | Đấu trực tiếp vào 2 chân loa trên DFPlayer Mini. |
-| **Đèn LED báo hiệu** | LED tích hợp sẵn | `D13` | `GPIO48` | `Relay (1)` | Điều khiển nháy báo nhắc thuốc qua `Power1 3` / `Power1 0`. |
+| **DHT20** | `VDD` / `SDA` / `GND` / `SCL` | `3V3` / `SDA` / `GND` / `SCL` | `GPIO11` (SDA), `GPIO12` (SCL) | `I2C SDA (1)`, `I2C SCL (1)` | Địa chỉ `0x38`, đọc bằng `dht20.be` |
+| **Công tắc KW12** | `C` (COM) / `NO` | `GND` / `D11` | `GPIO38` | `Switch (1)` | `SwitchMode1 1`: mở nắp = `1`, đóng nắp = `0` |
+| **DFPlayer Mini** | `VCC` / `GND` / `RX` | `5V` / `GND` / `D12` | `GPIO47` | `MP3 Player (1)` | `RX` nối qua trở 1 kΩ; tụ 470 µF sát `VCC–GND` |
+| **Loa 3 W 4 Ω** | `+` / `-` | `SPK_1` / `SPK_2` của DFPlayer | — | — | |
+| **LED báo** | LED trên mạch | `D13` | `GPIO48` | `Relay (1)` | `Power1 3` nháy, `Power1 0` tắt |
 
-### Chuẩn bị thẻ nhớ MicroSD (DFPlayer Mini)
-1. Format thẻ nhớ MicroSD (≤ 32GB) theo định dạng **FAT32**.
-2. Chép lần lượt **từng file một** vào thư mục gốc theo đúng thứ tự vật lý để khớp chỉ mục `MP3Track`:
-   * `0001.mp3`: Nhắc uống thuốc buổi **Sáng**
-   * `0002.mp3`: Nhắc uống thuốc buổi **Trưa**
-   * `0003.mp3`: Nhắc uống thuốc buổi **Tối**
-   * `0004.mp3`: **Nhắc lại** khi quá giờ chưa mở nắp
-   * `0005.mp3`: **Xác nhận / Cảm ơn** khi người dùng mở nắp lấy thuốc
-   * `0006.mp3`: **Cảnh báo** nhiệt độ hoặc độ ẩm vượt ngưỡng an toàn
+Thẻ microSD (≤ 32 GB, FAT32): chép `0001.mp3` … `0006.mp3` theo đúng thứ tự, xem [`audio/README.md`](../audio/README.md).
 
----
+## 2. Nạp firmware lần đầu (USB-C)
 
-## 4. Hướng dẫn nạp Firmware & Khôi phục cấu hình
+1. Build Tasmota32-S3 bằng TasmoCompiler với [`tasmota/user_config_override.h`](tasmota/user_config_override.h) (I2C, MP3 Player, Berry; **không** bật AHT2x). Hoặc dùng bản chính thức `tasmota32s3` nếu có đủ driver.
+2. Mở [Tasmota Web Installer](https://tasmota.github.io/install/) trên Chrome/Edge, chọn file `*.factory.bin` vừa build, nạp qua USB.
+3. Bắt Wi-Fi `tasmota-xxxx` do mạch phát, vào `http://192.168.4.1`, nhập Wi-Fi **hotspot `medbox` của PC Gateway** (2.4 GHz).
 
-### Bước 1: Nạp Firmware gốc qua USB-C
-1. Kết nối YoloUNO với máy tính qua cáp USB-C, mở [Tasmota Web Installer](https://tasmota.github.io/install/) trên trình duyệt Chrome/Edge.
-2. Kéo xuống cuối trang chọn **Upload factory.bin**, trỏ tới file `hardware/firmware/tasmota32s3.factory.bin` và tiến hành nạp.
-3. Kết nối vào mạng Wi-Fi `tasmota-xxxxxx-xxxx` do mạch phát ra, truy cập `http://192.168.4.1` để cấu hình Wi-Fi 2.4 GHz.
+## 3. Cấu hình
 
-### Bước 2: Khôi phục cấu hình & Berry Scripts
-1. **Nạp cấu hình hệ thống:** Truy cập Web UI của mạch → **Configuration → Restore Configuration**, chọn file `hardware/config/Config_smart_medbox.dmp` và nhấn **Start restore**.
-2. **Nạp Berry Scripts:** Vào **Consoles → Manage File system**, upload lần lượt 4 file trong thư mục `hardware/scripts/` (`dht20.be`, `schedule.be`, `autoexec.be`, `schedule.json`).
-3. **Cập nhật IP MQTT Broker & Khởi động lại:** Vào **Consoles → Console**, chạy lệnh:
-   ```text
-   Backlog MqttHost <IP_BROKER>; Restart 1
-   ```
+1. **Template GPIO:** Configuration → Configure Module, đặt chân như bảng mục 1.
+2. **Lệnh cấu hình và Rules:** dán **từng dòng** trong [`tasmota/setup-commands.txt`](tasmota/setup-commands.txt) vào Console (MQTT `192.168.137.1`, tài khoản `medbox`, `Topic medbox01`, Rule1–3). Thay `<MAT_KHAU_USER_MEDBOX>` bằng mật khẩu thật, không ghi mật khẩu vào file.
+3. **Script Berry:** Consoles → Manage File system, tải lên 4 file trong [`berry/`](berry/): `dht20.be`, `schedule.be`, `schedule.json`, `autoexec.be`. Khởi động lại.
 
----
+> Không commit file backup cấu hình (`*.dmp`): file này chứa mật khẩu Wi-Fi và MQTT.
 
-## 3. Giao diện MQTT giao tiếp với Gateway
+## 4. Giao tiếp MQTT với Gateway
 
-| Hướng | MQTT Topic | Payload mẫu | Mô tả |
-| :--- | :--- | :--- | :--- |
-| **Hộp → Gateway** | `tele/smart_medbox/SENSOR` | `{"Time":"...","Switch1":"OFF","DHT20":{"Temperature":30.5,"Humidity":68.0}}` | Dữ liệu nhiệt độ, độ ẩm và trạng thái nắp định kỳ. |
-| **Hộp → Gateway** | `stat/smart_medbox/LID` | `{"lid":"OPEN"}` / `{"lid":"CLOSED"}` | Sự kiện đóng/mở nắp theo thời gian thực. |
-| **Hộp → Gateway** | `stat/smart_medbox/MED` | `{"status":"TAKEN"}` / `{"status":"MISSED"}` | Xác nhận đã uống thuốc hoặc bỏ lỡ sau 3 lần nhắc. |
-| **Hộp → Gateway** | `stat/smart_medbox/ALERT` | `{"type":"HIGH_TEMP","temp":36.1}` | Cảnh báo nhiệt độ > 35°C hoặc độ ẩm > 80%. |
-| **Gateway → Hộp** | `cmnd/smart_medbox/Event` | `REMIND=1` *(1: Sáng, 2: Trưa, 3: Tối, 4: Nhắc lại)* | Kích hoạt phát loa nhắc nhở, nháy đèn và chờ mở nắp. |
-| **Gateway → Hộp** | `cmnd/smart_medbox/MedSched` | `08:00,12:00,20:00` | Cập nhật lịch uống thuốc lưu trực tiếp vào bộ nhớ Flash. |
+Chi tiết ở [`docs/mqtt-topics.md`](../docs/mqtt-topics.md). Tóm tắt:
 
----
+| Chiều | Topic | Payload mẫu |
+| :--- | :--- | :--- |
+| Hộp → Gateway | `tele/medbox01/SENSOR` (mỗi 10 s) | `{"Switch1":"OFF","DHT20":{"Temperature":29.3,"Humidity":34.9}}` |
+| Hộp → Gateway | `medbox/medbox01/lid` | `{"lid":1}` / `{"lid":0}` |
+| Hộp → Gateway | `medbox/medbox01/event` | `{"type":"local_remind","slot":"morning","track":1}`, `{"type":"taken"}`, `{"type":"missed","slot":"noon"}`, `{"type":"alert","alert":"HIGH_TEMP","temp":36.1}` |
+| Hộp → Gateway | `medbox/medbox01/attr` | `{"scheduleVer":"0700-1200-1900-1feb"}` |
+| Gateway → Hộp | `cmnd/medbox01/Event` | `remind=1` (1–3 sáng/trưa/tối, 4 nhắc lại), `say=5`, `stop` |
+| Gateway → Hộp | `cmnd/medbox01/Backlog` | `Br tasmota.urlfetch("http://192.168.137.1:8000/schedule-medbox01.be","/schedule.be"); Br load("/schedule.be")` |
 
-## 4. Kiểm thử nhanh & Nâng cấp OTA
-* **Test lập lịch tức thì:** Gõ `MedSched TEST` trong Console (khi đang đè công tắc KW12) → loa phát `0001.mp3`, LED `D13` nháy; nhả công tắc KW12 → LED tắt và loa phát `0005.mp3`.
-* **Nâng cấp OTA:** Vào Web UI → **Firmware Upgrade → Upgrade by file upload**, chọn file `hardware/firmware/tasmota32s3.bin` và bấm **Start upgrade**.
+## 5. Lịch dự phòng (`schedule.be`)
+
+- CoreIOT nhắc lúc **T**; nếu mất CoreIOT, Gateway nhắc lúc **T+2**; hộp chỉ **tự nhắc lúc T+3** nếu từ T chưa nhận `Event remind` nào và nắp chưa mở (ví dụ tắt cả PC). Như vậy không bị nhắc hai lần.
+- Khi hộp tự nhắc: nhắc lại mỗi 10 phút (`snooze_sec` 600), tối đa 3 lần, sau đó gửi `{"type":"missed"}`.
+- Gateway tạo `schedule.be` từ [`berry/schedule.be.tpl`](berry/schedule.be.tpl) mỗi khi lịch đổi; **không sửa** `{{VER}}`, `{{ROWS}}` trong file mẫu.
+
+## 6. Kiểm tra nhanh
+
+- `I2CScan` → thấy `0x38`; trang chủ có nhiệt độ, độ ẩm.
+- `MedSched` → in phiên bản lịch, `GraceSec`, `SnoozeSec`, các giờ.
+- `MedSched TEST` → loa phát track 1, LED nháy; mở nắp → LED tắt, phát track 5.
+- `Status 2` → phiên bản firmware.
+
+## 7. Cập nhật OTA
+
+Bình thường làm từ CoreIOT (gói **Use external URL**, xem [`gateway/README.md`](../gateway/README.md)): Gateway tải file và ra lệnh `OtaUrl …; Upgrade 1`. Dùng file `.bin` thường, **không** dùng `.factory.bin`. Nạp tay: Web UI → Firmware Upgrade → Upgrade by file upload.
