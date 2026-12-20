@@ -99,8 +99,24 @@ def parse(kind: str, payload: bytes | str) -> dict:
             out["fwBuild"] = str(fwr["BuildDateTime"])
         return out
     if kind == KIND_RESULT:
-        return {"result": data}
+        out = {"result": data}
+        vol = _volume(data)
+        if vol is not None:
+            out["volume"] = vol
+        return out
     return {}
+
+
+def _volume(data: dict) -> int | None:
+    """Âm lượng hộp đang dùng, đọc từ phản hồi {"MP3Volume":70} hoặc {"Mem1":"70"} (Mem1 lưu âm lượng)."""
+    for key in ("MP3Volume", "Mem1"):
+        if key in data:
+            try:
+                v = int(float(str(data[key]).strip()))
+            except ValueError:
+                return None
+            return v if 0 <= v <= 100 else None
+    return None
 
 
 # ---- Lệnh gửi xuống hộp: mỗi hàm trả về (command, value) cho LocalBus.send_cmd ----
@@ -124,6 +140,11 @@ def cmd_volume(value: int) -> tuple[str, str]:
     """Đặt âm lượng 0–100 và lưu vào Mem1 để giữ sau khi mất điện."""
     v = max(0, min(100, int(value)))
     return "Backlog", f"MP3Volume {v}; Mem1 {v}"
+
+
+def cmd_query_volume() -> tuple[str, str]:
+    """Hỏi âm lượng đã lưu (Mem1); hộp trả về stat/<topic>/RESULT = {"Mem1":"70"}."""
+    return "Mem1", ""
 
 
 def cmd_status_fw() -> tuple[str, str]:
