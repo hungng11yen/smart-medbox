@@ -1,5 +1,5 @@
 name: Công việc
-description: Một bước trong checklist của Hướng dẫn triển khai
+description: Một việc cần làm của nhóm
 title: "[Task] "
 labels: ["task"]
 body:
@@ -19,7 +19,7 @@ body:
     id: todo
     attributes:
       label: Việc cần làm
-      description: Chép từ mục tương ứng trong Hướng dẫn triển khai
+      description: Mô tả việc cần làm, ghi mã TC liên quan trong docs/test-plan.md
     validations:
       required: true
   - type: textarea

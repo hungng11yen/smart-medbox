@@ -1,7 +1,5 @@
 ## Mô tả
 
-<!-- PR này làm gì, vì sao. -->
-
 Closes #
 
 ## Mảng
@@ -19,7 +17,7 @@ Closes #
 ## Đã kiểm tra
 
 - [ ] Chạy thử trên phần cứng / môi trường thật
-- [ ] Đã qua các mục checklist tương ứng trong Hướng dẫn triển khai
+- [ ] `ruff check .` và `pytest -q` đạt (nếu sửa `gateway/`)
 - [ ] Mã TC liên quan đã đạt: <!-- ví dụ TC02, TC03 -->
 - [ ] Không commit token, mật khẩu, App Password
 - [ ] Nếu đổi topic / payload / RPC: đã cập nhật `docs/mqtt-topics.md`

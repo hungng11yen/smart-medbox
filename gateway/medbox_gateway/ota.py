@@ -71,12 +71,16 @@ class Ota:
                     f.write(chunk)
 
     @staticmethod
-    def verify_checksum(path: Path, sha256: str) -> bool:
+    def sha256_of(path: Path) -> str:
         h = hashlib.sha256()
         with open(path, "rb") as f:
             for chunk in iter(lambda: f.read(64 * 1024), b""):
                 h.update(chunk)
-        return h.hexdigest().lower() == sha256.strip().lower()
+        return h.hexdigest().lower()
+
+    @staticmethod
+    def verify_checksum(path: Path, sha256: str) -> bool:
+        return Ota.sha256_of(path) == sha256.strip().lower()
 
     @staticmethod
     def is_new_firmware(cur: str | None, cur_build: str | None, version: str,
@@ -108,7 +112,8 @@ class Ota:
                 return True
         return False
 
-    def handle_fw_update(self, dev, url: str, version: str, sha256: str, title: str = "medbox-tasmota") -> None:
+    def handle_fw_update(self, dev, url: str, version: str, sha256: str | None,
+                         title: str = "medbox-tasmota") -> None:
         """Tải -> kiểm SHA-256 -> phục vụ qua HTTP -> ra lệnh Upgrade -> chờ hộp lên bản mới."""
         with self._lock:
             if dev.name in self._busy:
@@ -126,9 +131,14 @@ class Ota:
             except requests.RequestException as exc:
                 return self.report(dev, "FAILED", fw_error=f"download: {exc}")
             self.report(dev, "DOWNLOADED")
-            if not self.verify_checksum(path, sha256):
-                path.unlink(missing_ok=True)
-                return self.report(dev, "FAILED", fw_error="checksum mismatch")
+            if sha256:
+                if not self.verify_checksum(path, sha256):
+                    path.unlink(missing_ok=True)
+                    return self.report(dev, "FAILED", fw_error="checksum mismatch")
+            else:
+                # Gói external URL: CoreIOT không gửi checksum -> ghi SHA-256 của file vào log để đối chiếu
+                log.warning("OTA %s: gói không có checksum, bỏ qua kiểm tra. SHA-256 file tải về: %s",
+                            dev.name, self.sha256_of(path))
             self.report(dev, "VERIFIED")
             old, old_build = dev.fw_version, dev.fw_build
             self.bus.send(dev.topic, ta.cmd_upgrade(self.url_for(fname)))
@@ -147,11 +157,12 @@ class Ota:
         if not url:
             return self.report(dev, "FAILED", fw_error="thiếu fw_url: tạo package bằng 'Use external URL' "
                                                        "hoặc dùng RPC fwUpdate")
+        checksum = attrs.get("fw_checksum") or None
         algo = str(attrs.get("fw_checksum_algorithm", "SHA256")).upper().replace("-", "")
-        if algo != "SHA256":
+        if checksum and algo != "SHA256":
             return self.report(dev, "FAILED", fw_error=f"chỉ hỗ trợ SHA256, nhận {algo}")
         threading.Thread(target=self.handle_fw_update, daemon=True, name="ota",
-                         args=(dev, url, str(attrs.get("fw_version")), str(attrs.get("fw_checksum")),
+                         args=(dev, url, str(attrs.get("fw_version")), checksum,
                                str(attrs.get("fw_title", "medbox-tasmota")))).start()
 
     # ---------- Lịch uống thuốc ----------

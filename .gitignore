@@ -3,6 +3,8 @@ config.yaml
 .env
 *.secret
 **/secrets/
+*.dmp
+firmware/backups/
 
 # --- Python ---
 __pycache__/

@@ -6,11 +6,13 @@
 # ==============================================================================
 
 # --- 1. DINH DANH THIET BI & KET NOI MQTT LOCAL (MOSQUITTO) ---
+# MqttHost = IP cua PC Gateway khi phat Mobile hotspot (co dinh 192.168.137.1)
+# Mat khau: KHONG ghi mat khau that vao file nay
 DeviceName SmartMedBox
 FriendlyName1 MedBoxLED
 Topic medbox01
 FullTopic %prefix%/%topic%/
-MqttHost 192.168.1.110
+MqttHost 192.168.137.1
 MqttPort 1883
 MqttUser medbox
 MqttPassword <MAT_KHAU_USER_MEDBOX>
@@ -23,6 +25,7 @@ SwitchMode1 1
 Mem1 80
 
 # --- 3. RULE 1: TRANG THAI NAP (KW12) & CANH BAO NHIET DO / DO AM (DHT20) ---
+# Canh bao TAI HOP (phat track 6) o 35 do C / 80 %; canh bao cho nguoi nha do CoreIOT xu ly theo tempMax/humMax
 # Che do Rule1 5 (ON + Once) chong spam canh bao moi 10s, co tre (hysteresis) tat LED
 Rule1 ON Switch1#State=1 DO Publish medbox/%topic%/lid {"lid":1} ENDON ON Switch1#State=0 DO Publish medbox/%topic%/lid {"lid":0} ENDON ON DHT20#Temperature>35 DO Backlog Power1 3; MP3Track 6; Publish medbox/%topic%/event {"type":"alert","alert":"HIGH_TEMP","temp":%value%} ENDON ON DHT20#Temperature<34 DO Power1 0 ENDON ON DHT20#Humidity>80 DO Backlog Power1 3; MP3Track 6; Publish medbox/%topic%/event {"type":"alert","alert":"HIGH_HUM","hum":%value%} ENDON ON DHT20#Humidity<75 DO Power1 0 ENDON
 Rule1 5
@@ -33,7 +36,7 @@ Rule2 ON Switch1#State=1 DO Backlog Power1 0; MP3Track 5; Publish medbox/%topic%
 Rule2 0
 
 # --- 5. RULE 3: CAU NOI SU KIEN BERRY (schedule.be) & KHOI TAO KHI BOOT ---
-Rule3 ON Event#remind DO Backlog MP3Track %value%; Power1 3; Rule2 1 ENDON ON Event#say DO MP3Track %value% ENDON ON Event#stop DO Backlog Power1 0; Rule2 0 ENDON ON System#Boot DO IF (Mem1>0) MP3Volume %Mem1% ELSE MP3Volume 80 ENDIF ENDON
+Rule3 ON Event#remind DO Backlog MP3Track %value%; Power1 3; Rule2 1 ENDON ON Event#say DO MP3Track %value% ENDON ON Event#stop DO Backlog Power1 0; MP3Stop; Rule2 0 ENDON ON System#Boot DO IF (Mem1>0) MP3Volume %Mem1% ELSE MP3Volume 80 ENDIF ENDON
 Rule3 1
 
 # --- 6. KIEM TRA LAI CAU HINH & KHOI DONG LAI ---

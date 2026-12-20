@@ -245,7 +245,8 @@ class Gateway:
                     self.ota.push_schedule(dev)
                 elif new is not None:
                     self.ensure_box_schedule(dev)
-            if "fw_version" in attrs and "fw_checksum" in attrs:
+            # Gói "Use external URL" chỉ có fw_title, fw_version, fw_url (CoreIOT không gửi checksum)
+            if "fw_version" in attrs and ("fw_url" in attrs or "fw_checksum" in attrs):
                 self.ota.on_fw_attributes(dev, attrs)
         self.push_status(dev)
 

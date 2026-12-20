@@ -1,11 +1,14 @@
-# Rule 1
-Rule1 ON tele-DHT20#Temperature>30 DO Publish medbox/%topic%/alert {"alert":"temp_high","temp":%value%} ENDON ON tele-DHT20#Humidity>75 DO Publish medbox/%topic%/alert {"alert":"hum_high","hum":%value%} ENDON
+# Rules cua hop thuoc – GIONG HET muc 3–5 trong setup-commands.txt (nguon chinh).
+# Dan tung dong vao Tasmota Console. Khong boc Rule vao Backlog.
+
+# Rule 1: nap KW12 + canh bao tai hop
+Rule1 ON Switch1#State=1 DO Publish medbox/%topic%/lid {"lid":1} ENDON ON Switch1#State=0 DO Publish medbox/%topic%/lid {"lid":0} ENDON ON DHT20#Temperature>35 DO Backlog Power1 3; MP3Track 6; Publish medbox/%topic%/event {"type":"alert","alert":"HIGH_TEMP","temp":%value%} ENDON ON DHT20#Temperature<34 DO Power1 0 ENDON ON DHT20#Humidity>80 DO Backlog Power1 3; MP3Track 6; Publish medbox/%topic%/event {"type":"alert","alert":"HIGH_HUM","hum":%value%} ENDON ON DHT20#Humidity<75 DO Power1 0 ENDON
 Rule1 5
 
-# Rule 2
-Rule2 ON Switch1#State=1 DO Backlog Publish medbox/%topic%/lid {"lid":1}; MedDismiss ENDON ON Switch1#State=0 DO Publish medbox/%topic%/lid {"lid":0} ENDON
-Rule2 1
+# Rule 2: xac nhan uong thuoc (chi bat khi dang nhac)
+Rule2 ON Switch1#State=1 DO Backlog Power1 0; MP3Track 5; Publish medbox/%topic%/event {"type":"taken"}; Rule2 0 ENDON
+Rule2 0
 
-# Rule 3
-Rule3 ON System#Boot DO Backlog MP3Volume 70; TelePeriod 10 ENDON
+# Rule 3: cau noi Event tu Gateway/schedule.be + am luong khi khoi dong
+Rule3 ON Event#remind DO Backlog MP3Track %value%; Power1 3; Rule2 1 ENDON ON Event#say DO MP3Track %value% ENDON ON Event#stop DO Backlog Power1 0; MP3Stop; Rule2 0 ENDON ON System#Boot DO IF (Mem1>0) MP3Volume %Mem1% ELSE MP3Volume 80 ENDIF ENDON
 Rule3 1
